@@ -13,7 +13,6 @@ set_perm $MODPATH/post-fs-data.sh  0 0 0755
 set_perm $MODPATH/apply.sh         0 0 0755
 set_perm $MODPATH/actions.sh       0 0 0755
 set_perm $MODPATH/cpu_detect.sh    0 0 0755
-set_perm $MODPATH/bore_profile.sh  0 0 0755
 set_perm $MODPATH/touchd.sh        0 0 0755
 set_perm $MODPATH/hide_oem.sh      0 0 0755
 set_perm $MODPATH/action.sh        0 0 0755

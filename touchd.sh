@@ -12,10 +12,7 @@ old=$(cat "$PIDFILE" 2>/dev/null)
 [ -n "$old" ] && grep -q touchd.sh "/proc/$old/cmdline" 2>/dev/null && exit 0
 echo $$ > "$PIDFILE"
 
-load_config() {
-  . "$MODDIR/config.sh"
-  [ "$PROFILE" != "custom" ] && [ -f "$MODDIR/profiles/$PROFILE.sh" ] && . "$MODDIR/profiles/$PROFILE.sh"
-}
+. "$MODDIR/lib.sh"
 
 num() { # value min max fallback
   case "$1" in ''|*[!0-9]*) echo "$4"; return ;; esac

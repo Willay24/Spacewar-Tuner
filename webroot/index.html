@@ -232,24 +232,6 @@
     </div>
     <div class="row">
       <div class="row-label">
-        <span data-t="bore">BORE Profile</span>
-        <small data-t="bore_hint">Needs a BORE kernel. Off takes full effect after reboot</small>
-      </div>
-      <select id="BORE_PROFILE">
-        <option value="off" data-t="anim_off">Off</option>
-        <option value="balance" data-t="bore_balance">Balance</option>
-        <option value="performance" data-t="thermal_perf">Performance</option>
-      </select>
-    </div>
-    <div class="row">
-      <div class="row-label">
-        <span data-t="swappiness">Swappiness</span>
-        <small data-t="swappiness_hint">0–100, lower = less swap usage</small>
-      </div>
-      <input type="number" id="SWAPPINESS" min="0" max="100">
-    </div>
-    <div class="row">
-      <div class="row-label">
         <span data-t="zram_wb">ZRAM Writeback</span>
         <small data-t="zram_wb_hint">Offload idle ZRAM pages to flash (kernel support required)</small>
       </div>
@@ -396,31 +378,6 @@
 </div>
 
 <div class="section">
-  <div class="section-title" data-t="net_section">Network</div>
-  <div class="card">
-    <div class="row">
-      <div class="row-label" data-t="manage_dns">Manage Private DNS</div>
-      <label class="toggle"><input type="checkbox" id="MANAGE_DNS"><span class="track"></span></label>
-    </div>
-    <div class="row" id="row_dns">
-      <div class="row-label" data-t="dns_host">DNS Host</div>
-      <input type="text" id="DNS_HOST" placeholder="one.one.one.one">
-    </div>
-    <div class="row">
-      <div class="row-label" data-t="tcp_fo">TCP Fast Open</div>
-      <label class="toggle"><input type="checkbox" id="TCP_FASTOPEN"><span class="track"></span></label>
-    </div>
-    <div class="row">
-      <div class="row-label">
-        <span data-t="wifi_throttle">WiFi Scan Throttle</span>
-        <small data-t="wifi_throttle_hint">Reduce background WiFi scans</small>
-      </div>
-      <label class="toggle"><input type="checkbox" id="WIFI_SCAN_THROTTLE"><span class="track"></span></label>
-    </div>
-  </div>
-</div>
-
-<div class="section">
   <div class="section-title" data-t="privacy_section">Privacy</div>
   <div class="card">
     <div class="row">
@@ -473,8 +430,7 @@ const STRINGS = {
   en: {
     profile:"Profile", preset:"Preset", cpu_section:"CPU / Memory / Render",
     cpu_gov:"CPU Governor", cpu_gov_hint:"Managed by another module if unchecked",
-    governor:"Governor", bore:"BORE Profile", bore_hint:"Needs a BORE kernel. Off takes full effect after reboot", bore_balance:"Balance", swappiness:"Swappiness", swappiness_hint:"0–100, lower = less swap usage",
-    zram_wb:"ZRAM Writeback", zram_wb_hint:"Offload idle ZRAM pages to flash (kernel support required)",
+    governor:"Governor", zram_wb:"ZRAM Writeback", zram_wb_hint:"Offload idle ZRAM pages to flash (kernel support required)",
     heap:"Heap Growth Limit", heap_hint:"Raise dalvik heap limit to 256MB",
     gpu_renderer:"GPU Renderer", thermal:"Thermal Mode", thermal_hint:"Requires /sys/class/thermal/thermal_message/sconfig",
     touch_section:"Touch", touch_auto:"Auto Game Mode", touch_auto_hint:"Turn game mode on for the apps below. Press Apply", game_pkg:"Package name", game_add_label:"Add or update app", add:"Add", manage_touch:"Manage Touch", manage_touch_hint:"Needs the nothing_touch kernel nodes",
@@ -487,9 +443,7 @@ const STRINGS = {
     manage_doze:"Manage Doze", app_standby:"App Standby",
     agg_doze:"Aggressive Doze", agg_doze_hint:"Shorter idle timings",
     adapt_battery:"Adaptive Battery",
-    net_section:"Network", manage_dns:"Manage Private DNS", dns_host:"DNS Host",
-    tcp_fo:"TCP Fast Open", wifi_throttle:"WiFi Scan Throttle",
-    wifi_throttle_hint:"Reduce background WiFi scans",
+    
     privacy_section:"Privacy", hide_oem:"Hide OEM Unlock", hide_oem_hint:"Android 16+. Removed after every boot. Turning off needs a reboot", debug_props:"Debug Props Off",
     debug_props_hint:"ro.debuggable=0 — may cause bootloop on some ROMs",
     usage_stats:"Usage Stats",
@@ -503,8 +457,7 @@ const STRINGS = {
   ru: {
     profile:"Профиль", preset:"Пресет", cpu_section:"CPU / Память / Рендер",
     cpu_gov:"CPU Governor", cpu_gov_hint:"Не трогать если управляет другой модуль",
-    governor:"Governor", bore:"Профиль BORE", bore_hint:"Нужно ядро BORE. «Выкл» полностью действует после перезагрузки", bore_balance:"Баланс", swappiness:"Swappiness", swappiness_hint:"0–100, меньше = реже своп",
-    zram_wb:"ZRAM Writeback", zram_wb_hint:"Сброс простаивающих страниц ZRAM во flash (нужна поддержка ядра)",
+    governor:"Governor", zram_wb:"ZRAM Writeback", zram_wb_hint:"Сброс простаивающих страниц ZRAM во flash (нужна поддержка ядра)",
     heap:"Heap Growth Limit", heap_hint:"Поднять лимит dalvik heap до 256MB",
     gpu_renderer:"GPU Renderer", thermal:"Тепловой режим", thermal_hint:"Требует /sys/class/thermal/thermal_message/sconfig",
     touch_section:"Сенсор", touch_auto:"Авто игровой режим", touch_auto_hint:"Включать для приложений из списка. Нажмите «Применить»", game_pkg:"Имя пакета", game_add_label:"Добавить или изменить", add:"Добавить", manage_touch:"Управление сенсором", manage_touch_hint:"Нужны узлы nothing_touch в ядре",
@@ -517,9 +470,7 @@ const STRINGS = {
     manage_doze:"Управлять Doze", app_standby:"App Standby",
     agg_doze:"Aggressive Doze", agg_doze_hint:"Короче тайминги ухода в idle",
     adapt_battery:"Adaptive Battery",
-    net_section:"Сеть", manage_dns:"Управлять Private DNS", dns_host:"DNS хост",
-    tcp_fo:"TCP Fast Open", wifi_throttle:"WiFi Scan Throttle",
-    wifi_throttle_hint:"Уменьшить фоновые сканирования WiFi",
+    
     privacy_section:"Приватность", hide_oem:"Скрыть OEM Unlock", hide_oem_hint:"Android 16+. Удаляется после каждой загрузки. Отключение — после перезагрузки", debug_props:"Отключить debug props",
     debug_props_hint:"ro.debuggable=0 — риск бутлупа на некоторых прошивках",
     usage_stats:"Usage Stats",
@@ -612,8 +563,6 @@ function fill(cfg) {
   g("PROFILE").value          = cfg.PROFILE           ?? "custom";
   g("MANAGE_CPU").checked     = cfg.MANAGE_CPU         !== "0";
   g("CPU_GOV").value          = cfg.CPU_GOV            ?? "schedutil";
-  g("BORE_PROFILE").value     = cfg.BORE_PROFILE       ?? "off";
-  g("SWAPPINESS").value       = cfg.SWAPPINESS         ?? "60";
   g("ZRAM_WRITEBACK").checked = cfg.ZRAM_WRITEBACK      === "1";
   g("HEAP_GROWTH_LIMIT").checked = cfg.HEAP_GROWTH_LIMIT === "1";
   g("GPU_RENDERER").value     = cfg.GPU_RENDERER       ?? "skiagl";
@@ -624,10 +573,6 @@ function fill(cfg) {
   g("DOZE_ENABLED").checked   = cfg.DOZE_ENABLED        === "1";
   g("DOZE_AGGRESSIVE").checked= cfg.DOZE_AGGRESSIVE     === "1";
   g("ADAPTIVE_BATTERY").checked= cfg.ADAPTIVE_BATTERY   === "1";
-  g("MANAGE_DNS").checked     = cfg.MANAGE_DNS          === "1";
-  g("DNS_HOST").value         = cfg.DNS_HOST           ?? "one.one.one.one";
-  g("TCP_FASTOPEN").checked   = cfg.TCP_FASTOPEN        === "1";
-  g("WIFI_SCAN_THROTTLE").checked = cfg.WIFI_SCAN_THROTTLE === "1";
   g("DEBUG_PROPS_OFF").checked= cfg.DEBUG_PROPS_OFF     === "1";
   g("USAGE_STATS").checked    = cfg.USAGE_STATS         === "1";
   g("MANAGE_TOUCH").checked    = cfg.MANAGE_TOUCH        === "1";
@@ -643,21 +588,17 @@ function fill(cfg) {
 
 function syncRows() {
   g("ANIM_SCALE").disabled = !g("MANAGE_ANIM").checked;
-  g("DNS_HOST").disabled   = !g("MANAGE_DNS").checked;
   ["TOUCH_AUTO_GAME","TOUCH_GAME_MODE","TOUCH_SENSITIVITY","TOUCH_TOLERANCE","TOUCH_EDGE_FILTER","TOUCH_PALM"]
     .forEach(id => g(id).disabled = !g("MANAGE_TOUCH").checked);
 }
 g("MANAGE_TOUCH").onchange = syncRows;
 g("MANAGE_ANIM").onchange = syncRows;
-g("MANAGE_DNS").onchange  = syncRows;
 
 function buildConfig() {
   return [
     "PROFILE="           + v("PROFILE"),
     "MANAGE_CPU="        + b("MANAGE_CPU"),
     "CPU_GOV="           + v("CPU_GOV"),
-    "BORE_PROFILE="      + v("BORE_PROFILE"),
-    "SWAPPINESS="        + v("SWAPPINESS"),
     "ZRAM_WRITEBACK="    + b("ZRAM_WRITEBACK"),
     "HEAP_GROWTH_LIMIT=" + b("HEAP_GROWTH_LIMIT"),
     "GPU_RENDERER="      + v("GPU_RENDERER"),
@@ -668,11 +609,6 @@ function buildConfig() {
     "DOZE_ENABLED="      + b("DOZE_ENABLED"),
     "DOZE_AGGRESSIVE="   + b("DOZE_AGGRESSIVE"),
     "ADAPTIVE_BATTERY="  + b("ADAPTIVE_BATTERY"),
-    "MANAGE_DNS="        + b("MANAGE_DNS"),
-    "DNS_MODE=hostname",
-    "DNS_HOST="          + v("DNS_HOST"),
-    "TCP_FASTOPEN="      + b("TCP_FASTOPEN"),
-    "WIFI_SCAN_THROTTLE="+ b("WIFI_SCAN_THROTTLE"),
     "DEBUG_PROPS_OFF="   + b("DEBUG_PROPS_OFF"),
     "USAGE_STATS="       + b("USAGE_STATS"),
     "MANAGE_TOUCH="      + b("MANAGE_TOUCH"),
@@ -690,7 +626,13 @@ function buildConfig() {
 function loadConfig() {
   log(t("log_reading"));
   runShell("cat " + MODDIR + "/config.sh")
-    .then(text => { fill(parse(text)); log(t("log_loaded"), "ok"); })
+    .then(async text => {
+      const cfg = parse(text);
+      let preset = {};
+      if (cfg.PROFILE && cfg.PROFILE !== "custom")
+        preset = parse(await runShell("cat " + MODDIR + "/profiles/" + cfg.PROFILE + ".sh"));
+      fill({ ...cfg, ...preset }); log(t("log_loaded"), "ok");
+    })
     .catch(e => log(t("log_err") + ": " + e, "err"));
 }
 
@@ -708,6 +650,19 @@ function resetDefaults() {
     .then(text => { fill(parse(text)); log(t("log_reset"), "ok"); })
     .catch(e => log(t("log_err") + ": " + e, "err"));
 }
+
+// a preset fills the form, so what you see is what gets applied
+g("PROFILE").onchange = () => {
+  const p = v("PROFILE");
+  if (p === "custom") return;
+  runShell("cat " + MODDIR + "/profiles/" + p + ".sh")
+    .then(text => fill({ ...parse(buildConfig()), ...parse(text), PROFILE: p }))
+    .catch(e => log(t("log_err") + ": " + e, "err"));
+};
+document.addEventListener("change", e => {
+  const id = e.target.id || "";
+  if (id !== "PROFILE" && buildConfig().includes("\n" + id + "=")) g("PROFILE").value = "custom";
+});
 
 g("btnReload").onclick  = loadConfig;
 g("btnApply").onclick   = writeAndApply;

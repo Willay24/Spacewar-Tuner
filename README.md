@@ -1,6 +1,6 @@
 # h1nchek_tweaks
 
-A Magisk module with performance, network and privacy tweaks.
+A Magisk module with performance and privacy tweaks.
 
 ## Requirements
 - Android 8.0+ (API 26+)

@@ -3,7 +3,6 @@ debug.sf.disable_backpressure=1
 debug.hwui.render_dirty_regions=false
 ro.sys.fw.bg_apps_limit=8
 persist.sys.gpu.debug.level=0
-net.tcp.default_init_rwnd=60
 ro.debuggable=0
 ro.secure=1
 ro.adb.secure=1
