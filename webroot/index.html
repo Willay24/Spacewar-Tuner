@@ -231,6 +231,17 @@
     </div>
     <div class="row">
       <div class="row-label">
+        <span data-t="bore">BORE Profile</span>
+        <small data-t="bore_hint">Needs a BORE kernel. Off takes full effect after reboot</small>
+      </div>
+      <select id="BORE_PROFILE">
+        <option value="off" data-t="anim_off">Off</option>
+        <option value="balance" data-t="bore_balance">Balance</option>
+        <option value="performance" data-t="thermal_perf">Performance</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="row-label">
         <span data-t="swappiness">Swappiness</span>
         <small data-t="swappiness_hint">0–100, lower = less swap usage</small>
       </div>
@@ -382,7 +393,7 @@ const STRINGS = {
   en: {
     profile:"Profile", preset:"Preset", cpu_section:"CPU / Memory / Render",
     cpu_gov:"CPU Governor", cpu_gov_hint:"Managed by another module if unchecked",
-    governor:"Governor", swappiness:"Swappiness", swappiness_hint:"0–100, lower = less swap usage",
+    governor:"Governor", bore:"BORE Profile", bore_hint:"Needs a BORE kernel. Off takes full effect after reboot", bore_balance:"Balance", swappiness:"Swappiness", swappiness_hint:"0–100, lower = less swap usage",
     zram_wb:"ZRAM Writeback", zram_wb_hint:"Offload idle ZRAM pages to flash (kernel support required)",
     heap:"Heap Growth Limit", heap_hint:"Raise dalvik heap limit to 256MB",
     gpu_renderer:"GPU Renderer", thermal:"Thermal Mode", thermal_hint:"Requires /sys/class/thermal/thermal_message/sconfig",
@@ -408,7 +419,7 @@ const STRINGS = {
   ru: {
     profile:"Профиль", preset:"Пресет", cpu_section:"CPU / Память / Рендер",
     cpu_gov:"CPU Governor", cpu_gov_hint:"Не трогать если управляет другой модуль",
-    governor:"Governor", swappiness:"Swappiness", swappiness_hint:"0–100, меньше = реже своп",
+    governor:"Governor", bore:"Профиль BORE", bore_hint:"Нужно ядро BORE. «Выкл» полностью действует после перезагрузки", bore_balance:"Баланс", swappiness:"Swappiness", swappiness_hint:"0–100, меньше = реже своп",
     zram_wb:"ZRAM Writeback", zram_wb_hint:"Сброс простаивающих страниц ZRAM во flash (нужна поддержка ядра)",
     heap:"Heap Growth Limit", heap_hint:"Поднять лимит dalvik heap до 256MB",
     gpu_renderer:"GPU Renderer", thermal:"Тепловой режим", thermal_hint:"Требует /sys/class/thermal/thermal_message/sconfig",
@@ -513,6 +524,7 @@ function fill(cfg) {
   g("PROFILE").value          = cfg.PROFILE           ?? "custom";
   g("MANAGE_CPU").checked     = cfg.MANAGE_CPU         !== "0";
   g("CPU_GOV").value          = cfg.CPU_GOV            ?? "schedutil";
+  g("BORE_PROFILE").value     = cfg.BORE_PROFILE       ?? "off";
   g("SWAPPINESS").value       = cfg.SWAPPINESS         ?? "60";
   g("ZRAM_WRITEBACK").checked = cfg.ZRAM_WRITEBACK      === "1";
   g("HEAP_GROWTH_LIMIT").checked = cfg.HEAP_GROWTH_LIMIT === "1";
@@ -537,6 +549,7 @@ function buildConfig() {
     "PROFILE="           + v("PROFILE"),
     "MANAGE_CPU="        + b("MANAGE_CPU"),
     "CPU_GOV="           + v("CPU_GOV"),
+    "BORE_PROFILE="      + v("BORE_PROFILE"),
     "SWAPPINESS="        + v("SWAPPINESS"),
     "ZRAM_WRITEBACK="    + b("ZRAM_WRITEBACK"),
     "HEAP_GROWTH_LIMIT=" + b("HEAP_GROWTH_LIMIT"),

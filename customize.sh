@@ -13,6 +13,7 @@ set_perm $MODPATH/post-fs-data.sh  0 0 0755
 set_perm $MODPATH/apply.sh         0 0 0755
 set_perm $MODPATH/actions.sh       0 0 0755
 set_perm $MODPATH/cpu_detect.sh    0 0 0755
+set_perm $MODPATH/bore_profile.sh  0 0 0755
 
 if [ "$IS64BIT" = "true" ]; then
   rm -f "$MODPATH/system/bin/busybox_arm"

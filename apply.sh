@@ -101,4 +101,15 @@ if [ "$HEAP_GROWTH_LIMIT" = "1" ]; then
   resetprop dalvik.vm.heapmaxfree 8m 2>/dev/null
 fi
 
+# --- bore profile ---
+case "$BORE_PROFILE" in
+  balance|performance)
+    if [ -e /proc/sys/kernel/sched_bore ]; then
+      sh "$MODDIR/bore_profile.sh" "$BORE_PROFILE"
+    else
+      echo "BORE not detected, profile skipped"
+    fi
+    ;;
+esac
+
 echo "OK"
