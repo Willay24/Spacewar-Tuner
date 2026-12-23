@@ -104,6 +104,7 @@
     flex-shrink: 0;
   }
   select { max-width: 160px; }
+  select:disabled, input:disabled { opacity: .4; }
   input[type=number] { width: 68px; text-align: center; }
   input[type=text] { max-width: 160px; }
 
@@ -530,19 +531,27 @@ function fill(cfg) {
   g("HEAP_GROWTH_LIMIT").checked = cfg.HEAP_GROWTH_LIMIT === "1";
   g("GPU_RENDERER").value     = cfg.GPU_RENDERER       ?? "skiagl";
   g("THERMAL_MODE").value     = cfg.THERMAL_MODE       ?? "0";
-  g("MANAGE_ANIM").checked    = cfg.MANAGE_ANIM         !== "0";
+  g("MANAGE_ANIM").checked    = cfg.MANAGE_ANIM         === "1";
   g("ANIM_SCALE").value       = cfg.ANIM_SCALE         ?? "0.5";
   g("MANAGE_DOZE").checked    = cfg.MANAGE_DOZE         !== "0";
   g("DOZE_ENABLED").checked   = cfg.DOZE_ENABLED        === "1";
   g("DOZE_AGGRESSIVE").checked= cfg.DOZE_AGGRESSIVE     === "1";
   g("ADAPTIVE_BATTERY").checked= cfg.ADAPTIVE_BATTERY   === "1";
-  g("MANAGE_DNS").checked     = cfg.MANAGE_DNS          !== "0";
+  g("MANAGE_DNS").checked     = cfg.MANAGE_DNS          === "1";
   g("DNS_HOST").value         = cfg.DNS_HOST           ?? "one.one.one.one";
   g("TCP_FASTOPEN").checked   = cfg.TCP_FASTOPEN        === "1";
   g("WIFI_SCAN_THROTTLE").checked = cfg.WIFI_SCAN_THROTTLE === "1";
   g("DEBUG_PROPS_OFF").checked= cfg.DEBUG_PROPS_OFF     === "1";
   g("USAGE_STATS").checked    = cfg.USAGE_STATS         === "1";
+  syncRows();
 }
+
+function syncRows() {
+  g("ANIM_SCALE").disabled = !g("MANAGE_ANIM").checked;
+  g("DNS_HOST").disabled   = !g("MANAGE_DNS").checked;
+}
+g("MANAGE_ANIM").onchange = syncRows;
+g("MANAGE_DNS").onchange  = syncRows;
 
 function buildConfig() {
   return [
@@ -608,6 +617,7 @@ g("btnClearRAM").onclick = () => {
     .then(o => log(o.trim(), "ok")).catch(e => log(t("log_err") + ": " + e, "err"));
 };
 
+syncRows();
 detectModdir().then(d => { MODDIR = d; applyLang(); loadConfig(); });
 </script>
 </body>
