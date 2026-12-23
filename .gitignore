@@ -23,7 +23,7 @@ config.sh.local
 .DS_Store
 Thumbs.db
 
-# secrets (на всякий случай)
+# secrets (just in case)
 *.pem
 *.key
 *.env

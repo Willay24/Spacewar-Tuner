@@ -70,7 +70,7 @@ if [ -w /proc/sys/vm/swappiness ]; then
     echo "$SWAPPINESS" > /proc/sys/vm/swappiness 2>/dev/null
 fi
 
-# zram writeback (если поддерживается ядром)
+# zram writeback (if supported by the kernel)
 if [ "$ZRAM_WRITEBACK" = "1" ] && [ -w /sys/block/zram0/writeback ]; then
   echo idle > /sys/block/zram0/writeback 2>/dev/null
 fi
@@ -80,7 +80,7 @@ if ! is_managed "debug.hwui.renderer"; then
   resetprop debug.hwui.renderer "$GPU_RENDERER" 2>/dev/null
 fi
 
-# --- debug props (осторожно) ---
+# --- debug props (use with caution) ---
 if [ "$DEBUG_PROPS_OFF" = "1" ]; then
   resetprop ro.debuggable 0 2>/dev/null
   resetprop ro.secure 1 2>/dev/null
@@ -89,13 +89,13 @@ fi
 # --- usage stats ---
 prop_set usage_stats_enabled "$USAGE_STATS"
 
-# --- thermal (своё добавление) ---
-# 0=default 1=performance 2=battery-saver — только если ядро поддерживает
+# --- thermal (custom addition) ---
+# 0=default 1=performance 2=battery-saver — only if the kernel supports it
 if [ "$THERMAL_MODE" != "0" ] && [ -f /sys/class/thermal/thermal_message/sconfig ]; then
   echo "$THERMAL_MODE" > /sys/class/thermal/thermal_message/sconfig 2>/dev/null
 fi
 
-# heap growth limit override (своё добавление — снимаем ограничение на heap для приложений)
+# heap growth limit override (custom addition: raises the heap limit for apps)
 if [ "$HEAP_GROWTH_LIMIT" = "1" ]; then
   resetprop dalvik.vm.heapgrowthlimit 256m 2>/dev/null
   resetprop dalvik.vm.heapmaxfree 8m 2>/dev/null

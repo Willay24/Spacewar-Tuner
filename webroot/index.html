@@ -192,7 +192,7 @@
     <h1>h1nchek Tweaks</h1>
     <p>v7.0</p>
   </div>
-  <button class="lang-btn" id="btnLang">RU</button>
+  <button class="lang-btn" id="btnLang">EN</button>
 </div>
 
 <div class="section">
@@ -446,7 +446,7 @@ function applyLang() {
     const key = el.getAttribute("data-t-btn");
     if (STRINGS[lang][key]) el.textContent = STRINGS[lang][key];
   });
-  document.getElementById("btnLang").textContent = lang === "en" ? "RU" : "EN";
+  document.getElementById("btnLang").textContent = lang === "en" ? "EN" : "RU";
 }
 
 document.getElementById("btnLang").onclick = () => {

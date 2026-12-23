@@ -3,4 +3,4 @@ name=h1nchek Tweaks
 version=v7.0
 versionCode=7
 author=h1nchek
-description=Твики: cpu governor, swappiness, gpu renderer, doze, сеть, приватность, профили, busybox, kill mediaserver/clear ram. Защита от бутлупа (watchdog).
+description=Tweaks: CPU governor, swappiness, GPU renderer, doze, network, privacy, profiles, busybox, kill mediaserver/clear RAM. Bootloop protection (watchdog).
