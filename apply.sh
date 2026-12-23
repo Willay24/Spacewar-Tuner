@@ -116,7 +116,9 @@ if [ "$MANAGE_TOUCH" = "1" ]; then
     echo "3 $(tnum "$TOUCH_TOLERANCE" 0 4 2)" > "$NT/touch_mode" 2>/dev/null
     echo "7 $(tnum "$TOUCH_EDGE_FILTER" 0 3 0)" > "$NT/touch_mode" 2>/dev/null
     [ -w "$NT/palm_sensor" ] && echo "$(tnum "$TOUCH_PALM" 0 1 0)" > "$NT/palm_sensor" 2>/dev/null
-    [ -w "$NT/game_mode" ] && echo "$(tnum "$TOUCH_GAME_MODE" 0 1 0)" > "$NT/game_mode" 2>/dev/null
+    [ "$TOUCH_AUTO_GAME" != "1" ] && [ -w "$NT/game_mode" ] && echo "$(tnum "$TOUCH_GAME_MODE" 0 1 0)" > "$NT/game_mode" 2>/dev/null
+    # per-app watcher: exits by itself when disabled, ignores duplicate starts
+    [ "$TOUCH_AUTO_GAME" = "1" ] && nohup sh "$MODDIR/touchd.sh" >/dev/null 2>&1 &
   else
     echo "touch: nothing_touch nodes not found, skipped"
   fi
@@ -132,5 +134,8 @@ case "$BORE_PROFILE" in
     fi
     ;;
 esac
+
+# --- hide oem unlock prop (on unless set to 0) ---
+[ "${HIDE_OEM_UNLOCK:-1}" = "1" ] && sh "$MODDIR/hide_oem.sh"
 
 echo "OK"

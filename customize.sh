@@ -14,6 +14,10 @@ set_perm $MODPATH/apply.sh         0 0 0755
 set_perm $MODPATH/actions.sh       0 0 0755
 set_perm $MODPATH/cpu_detect.sh    0 0 0755
 set_perm $MODPATH/bore_profile.sh  0 0 0755
+set_perm $MODPATH/touchd.sh        0 0 0755
+set_perm $MODPATH/hide_oem.sh      0 0 0755
+set_perm $MODPATH/action.sh        0 0 0755
+set_perm $MODPATH/uninstall.sh     0 0 0755
 
 if [ "$IS64BIT" = "true" ]; then
   rm -f "$MODPATH/system/bin/busybox_arm"
@@ -28,6 +32,7 @@ fi
 for d in /data/adb/modules /data/adb/ap/modules /data/adb/ksu/modules; do
   if [ -f "$d/h1nchek_tweaks/config.sh" ]; then
     cp -f "$d/h1nchek_tweaks/config.sh" "$MODPATH/config.sh" 2>/dev/null
+    [ -f "$d/h1nchek_tweaks/games.txt" ] && cp -f "$d/h1nchek_tweaks/games.txt" "$MODPATH/games.txt"
     ui_print "- config.sh preserved from previous version"
     break
   fi
