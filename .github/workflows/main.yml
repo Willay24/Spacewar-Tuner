@@ -1,0 +1,52 @@
+name: Build module ZIP
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check shell scripts
+        run: |
+          find . -name '*.sh' -not -path './.git/*' -print0 |
+            while IFS= read -r -d '' f; do sh -n "$f" || exit 1; done
+
+      - name: Stage module files
+        id: stage
+        run: |
+          version=$(sed -n 's/^version=//p' module.prop | tr -d '\r')
+          echo "name=h1nchek_tweaks-${version}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          rsync -a --exclude='.git*' --exclude='build_v1' --exclude='out' ./ out/
+
+      # GitHub zips the folder itself, so the download is flashable as-is
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.stage.outputs.name }}
+          path: out/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Create release with ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -r9 "h1nchek_tweaks-${GITHUB_REF_NAME}.zip" . -x '.git*' 'build_v1/*'
+          gh release create "$GITHUB_REF_NAME" "h1nchek_tweaks-${GITHUB_REF_NAME}.zip" --generate-notes
