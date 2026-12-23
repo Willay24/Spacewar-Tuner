@@ -21,6 +21,15 @@ case "$1" in
     AFTER=$("$BB" free -m 2>/dev/null | "$BB" awk '/Mem:/{print $3}' 2>/dev/null)
     echo "before=${BEFORE}MB after=${AFTER}MB"
     ;;
+  touchinfo)
+    NT=/sys/class/ntouch/ntouch_dev
+    if [ -d "$NT" ]; then
+      echo "game_mode=$(cat $NT/game_mode 2>/dev/null) palm=$(cat $NT/palm_sensor 2>/dev/null)"
+      "$BB" awk '$1==2{s=$2}$1==3{t=$2}$1==7{e=$2}END{print "sensitivity="s" tolerance="t" edge="e}' $NT/touch_mode 2>/dev/null
+    else
+      echo "nothing_touch nodes not found"
+    fi
+    ;;
   cpuinfo)
     sh "$MODDIR/cpu_detect.sh"
     ;;

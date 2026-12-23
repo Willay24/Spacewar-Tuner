@@ -285,6 +285,58 @@
 </div>
 
 <div class="section">
+  <div class="section-title" data-t="touch_section">Touch</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">
+        <span data-t="manage_touch">Manage Touch</span>
+        <small data-t="manage_touch_hint">Needs the nothing_touch kernel nodes</small>
+      </div>
+      <label class="toggle"><input type="checkbox" id="MANAGE_TOUCH"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-label">
+        <span data-t="touch_game">Game Mode</span>
+        <small data-t="touch_game_hint">The tuning below is applied while game mode is on</small>
+      </div>
+      <label class="toggle"><input type="checkbox" id="TOUCH_GAME_MODE"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-label" data-t="touch_sens">Sensitivity</div>
+      <select id="TOUCH_SENSITIVITY">
+        <option value="0">0</option><option value="1">1</option><option value="2">2 (default)</option>
+        <option value="3">3</option><option value="4">4</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="row-label" data-t="touch_tol">Touch Tolerance</div>
+      <select id="TOUCH_TOLERANCE">
+        <option value="0">0</option><option value="1">1</option><option value="2">2 (default)</option>
+        <option value="3">3</option><option value="4">4</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="row-label" data-t="touch_edge">Edge Filter</div>
+      <select id="TOUCH_EDGE_FILTER">
+        <option value="0" data-t="anim_off">Off</option>
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="row-label">
+        <span data-t="touch_palm">Palm Sensor</span>
+        <small data-t="touch_palm_hint">Reports palm state to userspace</small>
+      </div>
+      <label class="toggle"><input type="checkbox" id="TOUCH_PALM"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-label" data-t="touch_status">Touch Status</div>
+      <button class="btn btn-secondary" id="btnTouchInfo" data-t-btn="run">Run</button>
+    </div>
+  </div>
+</div>
+
+<div class="section">
   <div class="section-title" data-t="anim_section">Animations / Doze</div>
   <div class="card">
     <div class="row">
@@ -398,6 +450,10 @@ const STRINGS = {
     zram_wb:"ZRAM Writeback", zram_wb_hint:"Offload idle ZRAM pages to flash (kernel support required)",
     heap:"Heap Growth Limit", heap_hint:"Raise dalvik heap limit to 256MB",
     gpu_renderer:"GPU Renderer", thermal:"Thermal Mode", thermal_hint:"Requires /sys/class/thermal/thermal_message/sconfig",
+    touch_section:"Touch", manage_touch:"Manage Touch", manage_touch_hint:"Needs the nothing_touch kernel nodes",
+    touch_game:"Game Mode", touch_game_hint:"The tuning below is applied while game mode is on",
+    touch_sens:"Sensitivity", touch_tol:"Touch Tolerance", touch_edge:"Edge Filter",
+    touch_palm:"Palm Sensor", touch_palm_hint:"Reports palm state to userspace", touch_status:"Touch Status", log_touch:"reading touch status...",
     thermal_default:"Default", thermal_perf:"Performance", thermal_battery:"Battery saver",
     anim_section:"Animations / Doze", manage_anim:"Manage Animations",
     anim_scale:"Animation Scale", anim_off:"Off",
@@ -424,6 +480,10 @@ const STRINGS = {
     zram_wb:"ZRAM Writeback", zram_wb_hint:"Сброс простаивающих страниц ZRAM во flash (нужна поддержка ядра)",
     heap:"Heap Growth Limit", heap_hint:"Поднять лимит dalvik heap до 256MB",
     gpu_renderer:"GPU Renderer", thermal:"Тепловой режим", thermal_hint:"Требует /sys/class/thermal/thermal_message/sconfig",
+    touch_section:"Сенсор", manage_touch:"Управление сенсором", manage_touch_hint:"Нужны узлы nothing_touch в ядре",
+    touch_game:"Игровой режим", touch_game_hint:"Настройки ниже действуют при включённом режиме",
+    touch_sens:"Чувствительность", touch_tol:"Допуск касания", touch_edge:"Фильтр краёв",
+    touch_palm:"Датчик ладони", touch_palm_hint:"Передаёт состояние ладони в userspace", touch_status:"Статус сенсора", log_touch:"читаю статус сенсора...",
     thermal_default:"По умолчанию", thermal_perf:"Производительность", thermal_battery:"Экономия батареи",
     anim_section:"Анимации / Doze", manage_anim:"Управлять анимациями",
     anim_scale:"Скорость анимаций", anim_off:"Выкл",
@@ -543,13 +603,22 @@ function fill(cfg) {
   g("WIFI_SCAN_THROTTLE").checked = cfg.WIFI_SCAN_THROTTLE === "1";
   g("DEBUG_PROPS_OFF").checked= cfg.DEBUG_PROPS_OFF     === "1";
   g("USAGE_STATS").checked    = cfg.USAGE_STATS         === "1";
+  g("MANAGE_TOUCH").checked    = cfg.MANAGE_TOUCH        === "1";
+  g("TOUCH_GAME_MODE").checked = cfg.TOUCH_GAME_MODE     === "1";
+  g("TOUCH_SENSITIVITY").value = cfg.TOUCH_SENSITIVITY   ?? "2";
+  g("TOUCH_TOLERANCE").value   = cfg.TOUCH_TOLERANCE     ?? "2";
+  g("TOUCH_EDGE_FILTER").value = cfg.TOUCH_EDGE_FILTER   ?? "0";
+  g("TOUCH_PALM").checked      = cfg.TOUCH_PALM          === "1";
   syncRows();
 }
 
 function syncRows() {
   g("ANIM_SCALE").disabled = !g("MANAGE_ANIM").checked;
   g("DNS_HOST").disabled   = !g("MANAGE_DNS").checked;
+  ["TOUCH_GAME_MODE","TOUCH_SENSITIVITY","TOUCH_TOLERANCE","TOUCH_EDGE_FILTER","TOUCH_PALM"]
+    .forEach(id => g(id).disabled = !g("MANAGE_TOUCH").checked);
 }
+g("MANAGE_TOUCH").onchange = syncRows;
 g("MANAGE_ANIM").onchange = syncRows;
 g("MANAGE_DNS").onchange  = syncRows;
 
@@ -577,6 +646,12 @@ function buildConfig() {
     "WIFI_SCAN_THROTTLE="+ b("WIFI_SCAN_THROTTLE"),
     "DEBUG_PROPS_OFF="   + b("DEBUG_PROPS_OFF"),
     "USAGE_STATS="       + b("USAGE_STATS"),
+    "MANAGE_TOUCH="      + b("MANAGE_TOUCH"),
+    "TOUCH_GAME_MODE="   + b("TOUCH_GAME_MODE"),
+    "TOUCH_SENSITIVITY=" + v("TOUCH_SENSITIVITY"),
+    "TOUCH_TOLERANCE="   + v("TOUCH_TOLERANCE"),
+    "TOUCH_EDGE_FILTER=" + v("TOUCH_EDGE_FILTER"),
+    "TOUCH_PALM="        + b("TOUCH_PALM"),
     ""
   ].join("\n");
 }
@@ -606,6 +681,11 @@ function resetDefaults() {
 g("btnReload").onclick  = loadConfig;
 g("btnApply").onclick   = writeAndApply;
 g("btnReset").onclick   = resetDefaults;
+g("btnTouchInfo").onclick = () => {
+  log(t("log_touch"));
+  runShell("sh " + MODDIR + "/actions.sh touchinfo")
+    .then(o => log(o.trim(), "ok")).catch(e => log(t("log_err") + ": " + e, "err"));
+};
 g("btnKillMS").onclick  = () => {
   log(t("log_killing"));
   runShell("sh " + MODDIR + "/actions.sh killmediaserver")

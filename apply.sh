@@ -101,6 +101,27 @@ if [ "$HEAP_GROWTH_LIMIT" = "1" ]; then
   resetprop dalvik.vm.heapmaxfree 8m 2>/dev/null
 fi
 
+# --- touch (nothing_touch kernel nodes) ---
+# tuning values are stored first, the kernel pushes them to the IC while game mode is on
+if [ "$MANAGE_TOUCH" = "1" ]; then
+  NT=/sys/class/ntouch/ntouch_dev
+  if [ -w "$NT/touch_mode" ]; then
+    tnum() {
+      case "$1" in ''|*[!0-9]*) echo "$4"; return ;; esac
+      [ "$1" -lt "$2" ] && { echo "$2"; return; }
+      [ "$1" -gt "$3" ] && { echo "$3"; return; }
+      echo "$1"
+    }
+    echo "2 $(tnum "$TOUCH_SENSITIVITY" 0 4 2)" > "$NT/touch_mode" 2>/dev/null
+    echo "3 $(tnum "$TOUCH_TOLERANCE" 0 4 2)" > "$NT/touch_mode" 2>/dev/null
+    echo "7 $(tnum "$TOUCH_EDGE_FILTER" 0 3 0)" > "$NT/touch_mode" 2>/dev/null
+    [ -w "$NT/palm_sensor" ] && echo "$(tnum "$TOUCH_PALM" 0 1 0)" > "$NT/palm_sensor" 2>/dev/null
+    [ -w "$NT/game_mode" ] && echo "$(tnum "$TOUCH_GAME_MODE" 0 1 0)" > "$NT/game_mode" 2>/dev/null
+  else
+    echo "touch: nothing_touch nodes not found, skipped"
+  fi
+fi
+
 # --- bore profile ---
 case "$BORE_PROFILE" in
   balance|performance)
