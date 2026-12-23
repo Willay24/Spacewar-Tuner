@@ -2,5 +2,5 @@ id=h1nchek_tweaks
 name=h1nchek Tweaks
 version=v7.0
 versionCode=7
-author=h1nchek
-description=Tweaks: CPU governor, swappiness, GPU renderer, doze, network, privacy, profiles, busybox, kill mediaserver/clear RAM. Bootloop protection (watchdog).
+author=@h1nchek @willay24
+description=Tweaks: A simple performance, network and privacy tweaks for Spacewar Kernel
