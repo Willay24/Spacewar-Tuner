@@ -1,5 +1,5 @@
 SKIPUNZIP=0
-ui_print "- Spacewar-Tuner v7.0"
+ui_print "- Spacewar-Tuner v8.0"
 ui_print "- Device: $(getprop ro.product.model)"
 ui_print "- Android: $(getprop ro.build.version.release) (SDK $(getprop ro.build.version.sdk))"
 ui_print "- ABI: $ARCH"
@@ -46,6 +46,13 @@ for d in /data/adb/modules /data/adb/ap/modules /data/adb/ksu/modules; do
   touch "$d/h1nchek_tweaks/remove"
   ui_print "- Old h1nchek_tweaks module will be removed on reboot"
 done
+
+( MODPATH="$MODPATH/touchguard"; . "$MODPATH/setup.sh" )
+# two filters cannot share one touchscreen
+if [ -d /data/adb/modules/touchguard ]; then
+  touch /data/adb/modules/touchguard/remove
+  ui_print "- Standalone TouchGuard will be removed on reboot"
+fi
 
 ui_print "- Bootloop protection: module auto-disables if boot fails"
 ui_print "- Done, reboot required"

@@ -1,6 +1,6 @@
 id=Spacewar-Tuner
 name=Spacewar-Tuner
-version=v7.0
-versionCode=7
+version=v8.0
+versionCode=8
 author=@h1nchek @willay24
-description=Tweaks: A simple performance and privacy tweaks for Spacewar Kernel
+description=Performance and privacy tweaks for Nothing Phone (1) Spacewar Kernel

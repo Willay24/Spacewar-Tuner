@@ -27,6 +27,7 @@ jobs:
           version=$(sed -n 's/^version=//p' module.prop | tr -d '\r')
           echo "name=Spacewar-Tuner-${version}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           rsync -a --exclude='.git*' --exclude='build_v1' --exclude='out' ./ out/
+          sh .github/fetch-fonts.sh out
 
       # GitHub zips the folder itself, so the download is flashable as-is
       - uses: actions/upload-artifact@v7
@@ -48,5 +49,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sh .github/fetch-fonts.sh .
           zip -r9 "Spacewar-Tuner-${GITHUB_REF_NAME}.zip" . -x '.git*' 'build_v1/*'
           gh release create "$GITHUB_REF_NAME" "Spacewar-Tuner-${GITHUB_REF_NAME}.zip" --generate-notes

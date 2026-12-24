@@ -1,5 +1,9 @@
 #!/system/bin/sh
 # Runs early in boot, before `settings` works, so finish in the background.
+touch /data/local/tmp/touchguard_disable
+sh "${0%/*}/touchguard/uninstall.sh"
+rm -f /data/local/tmp/touchguard_disable /data/local/tmp/touchguard*.pid
+
 (
   until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
   sleep 5

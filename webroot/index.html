@@ -1,208 +1,859 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="expressive" data-theme-choice="expressive">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Kernel-Profile</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spacewar-Tuner</title>
+<link rel="stylesheet" href="/internal/insets.css">
+<script>try { window.ksu.enableEdgeToEdge(true); } catch (e) {}</script>
+<script>
+/* Paint the saved theme on the very first frame (theme.conf is read afterwards and wins). */
+(function () {
+  try {
+    var c = localStorage.getItem('tg-theme') || 'expressive';
+    if (!/^(expressive|glass|dark|light|system)$/.test(c)) c = 'expressive';
+    var t = c === 'system' ? (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : c;
+    var d = document.documentElement;
+    d.setAttribute('data-theme', t); d.setAttribute('data-theme-choice', c);
+    var f = localStorage.getItem('tg-fx'); if (f) d.setAttribute('data-fx', f);
+  } catch (e) {}
+})();
+</script>
 <style>
-  :root {
-    --bg: #f2f2f7;
-    --card: #ffffff;
-    --fg: #1c1c1e;
-    --dim: #8e8e93;
-    --border: rgba(60,60,67,.12);
-    --accent: #007aff;
-    --danger: #ff3b30;
-    --ok: #34c759;
-    --warn: #ff9500;
-    --input-bg: #f2f2f7;
-    --separator: rgba(60,60,67,.12);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #1c1c1e;
-      --card: #2c2c2e;
-      --fg: #ffffff;
-      --dim: #8e8e93;
-      --border: rgba(255,255,255,.08);
-      --accent: #0a84ff;
-      --danger: #ff453a;
-      --ok: #32d74b;
-      --warn: #ff9f0a;
-      --input-bg: #3a3a3c;
-      --separator: rgba(255,255,255,.08);
-    }
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    background: var(--bg);
-    color: var(--fg);
-    font-family: -apple-system, 'Helvetica Neue', sans-serif;
-    font-size: 15px;
-    padding-bottom: 80px;
-  }
+@font-face { font-family: Poppins; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/poppins-400.woff2') format('woff2'); }
+@font-face { font-family: Poppins; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/poppins-500.woff2') format('woff2'); }
+@font-face { font-family: Poppins; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/poppins-600.woff2') format('woff2'); }
+@font-face { font-family: Poppins; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/poppins-700.woff2') format('woff2'); }
+/* ===================================================================
+   TOKENS
+   Every visual value a component needs is set here, per theme. Nothing
+   below hardcodes a color, radius or shadow. Attribute selectors (not
+   html-only) so any element can carry data-theme and re-scope them --
+   that is how the Theme page draws a live preview of each theme.
+   No color-mix(): older WebViews drop the whole declaration, so every
+   tint is an explicit rgba here instead.
+=================================================================== */
+:root {
+  --font: Poppins, Roboto, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --nav-h: 68px;
+  --maxw: 1080px;
+}
 
-  .header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 20px 16px 8px;
-  }
-  .header-text h1 { font-size: 22px; font-weight: 700; }
-  .header-text p { font-size: 12px; color: var(--dim); margin-top: 2px; }
-  .lang-btn {
-    background: var(--input-bg);
-    border: none;
-    border-radius: 8px;
-    padding: 6px 12px;
-    font-size: 13px;
-    font-family: inherit;
-    color: var(--accent);
-    cursor: pointer;
-    flex-shrink: 0;
-    margin-top: 4px;
-  }
-  .lang-btn:active { opacity: .6; }
+/* ---- Liquid Glass: iOS-coded, translucent, glossy, pill-shaped ---- */
+[data-theme="glass"] {
+  --bg: #06070c;
+  --bg-image:
+    radial-gradient(circle at 12% 6%,  rgba(10,132,255,0.38), transparent 42%),
+    radial-gradient(circle at 92% 12%, rgba(48,209,88,0.20), transparent 38%),
+    radial-gradient(circle at 78% 88%, rgba(191,90,242,0.28), transparent 42%),
+    radial-gradient(circle at 8% 92%,  rgba(255,55,95,0.16), transparent 40%);
+  --surface: linear-gradient(180deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.06) 22%, rgba(255,255,255,0.09) 100%), rgba(255,255,255,0.07);
+  --surface-flat: rgba(28,28,32,0.86);
+  --surface-border: rgba(255,255,255,0.28);
+  --hairline: rgba(255,255,255,0.13);
+  --on-surface: #f5f5f7;
+  --on-surface-dim: rgba(245,245,247,0.68);
+  --on-surface-faint: rgba(245,245,247,0.54);
+  --primary: #0a84ff;
+  --primary-2: #64b5ff;
+  --on-primary: #ffffff;
+  --success: #30d158;  --on-success: #06280f;
+  --error: #ff453a;    --on-error: #380604;
+  --warn: #ffd60a;
+  --soft-primary: rgba(10,132,255,0.26);
+  --soft-success: rgba(48,209,88,0.22);
+  --soft-error: rgba(255,69,58,0.24);
+  --soft-warn: rgba(255,214,10,0.20);
+  --seg-bg: rgba(255,255,255,0.11);
+  --field-bg: rgba(6,8,16,0.52);
+  --field-dot: rgba(255,255,255,0.24);
+  --field-mark: rgba(255,255,255,0.20);
+  --radius-sm: 16px; --radius-md: 22px; --radius-lg: 30px; --radius-pill: 999px; --radius-seg: 999px;
+  --shadow: inset 0 1px 1px rgba(255,255,255,0.45), 0 10px 30px rgba(0,0,0,0.35);
+  --shadow-soft: 0 6px 18px rgba(0,0,0,0.28);
+  --blur: blur(20px) saturate(180%);
+  --ease: cubic-bezier(0.34,1.56,0.64,1);
+  --nav-bg: rgba(20,20,24,0.72);
+}
 
-  .section { margin: 16px 16px 0; }
-  .section-title {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: var(--dim);
-    margin-bottom: 6px;
-    padding: 0 4px;
-  }
-  .card {
-    background: var(--card);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--separator);
-    gap: 12px;
-    min-height: 48px;
-  }
-  .row:last-child { border-bottom: none; }
-  .row-label { flex: 1; line-height: 1.3; }
-  .row-label small { display: block; font-size: 11px; color: var(--dim); margin-top: 2px; }
-  .row-label .warn-text { color: var(--warn); }
+/* ---- Material Expressive: violet primary, rose tertiary, tonal elevation ---- */
+[data-theme="expressive"] {
+  color-scheme: dark;
+  --primary: #c50018; --on-primary: #fff;
+  --primary-container: #4d0509; --on-primary-container: #f3b0b8;
+  --secondary-container: #2e1013; --on-secondary-container: #f7d5d9;
+  --tertiary-container: #5c0a12; --on-tertiary-container: #ffd9dc;
+  --surface: #000;
+  --surface-container-lowest: #000; --surface-container-low: #0f0708;
+  --surface-container: #160a0c; --surface-container-high: #210f12; --surface-container-highest: #2e171a;
+  --on-surface: #f4e8e9; --on-surface-variant: #c9b3b5;
+  --inverse-surface: #f4e8e9; --inverse-on-surface: #2e171a;
+  --outline: #8f7275; --outline-variant: #43262a;
+  --error: #ffb4ab; --on-error: #690005;
+  --error-container: #93000a; --on-error-container: #ffdad6;
+  --success: #91d9b6; --on-success: #003825; --soft-success: #005238;
+  --warn: #ffdf9b; --soft-warn: #573900;
+  --field-dot: rgba(229,84,102,0.20); --field-mark: rgba(197,0,24,0.30);
+  --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 5px 14px rgba(0,0,0,0.2);
+  --shadow-soft: 0 1px 3px rgba(0,0,0,0.3);
 
-  select, input[type=text], input[type=number] {
-    background: var(--input-bg);
-    color: var(--fg);
-    border: none;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    flex-shrink: 0;
-  }
-  select { max-width: 160px; }
-  select:disabled, input:disabled { opacity: .4; }
-  input[type=number] { width: 68px; text-align: center; }
-  input[type=text] { max-width: 160px; }
+  /* Map the shared components and canvas to Material roles. */
+  --bg: var(--surface); --bg-image: none; --blur: none;
+  --surface-flat: var(--surface-container); --surface-border: transparent; --hairline: var(--outline-variant);
+  --on-surface-dim: var(--on-surface-variant); --on-surface-faint: var(--on-surface-variant);
+  --primary-2: var(--on-primary-container); --soft-primary: var(--primary-container); --soft-error: var(--error-container);
+  --seg-bg: var(--surface-container-high); --field-bg: var(--surface-container-lowest);
+  --nav-bg: var(--surface-container); --nav-h: 76px;
+  --radius-sm: 12px; --radius-md: 20px; --radius-lg: 28px; --radius-pill: 999px; --radius-seg: var(--radius-pill);
+  --headline: 650 28px/36px var(--font); --title-lg: 600 22px/28px var(--font);
+  --title: 600 16px/24px var(--font); --body: 400 14px/20px var(--font);
+  --label: 600 14px/20px var(--font); --label-sm: 600 12px/16px var(--font);
+  --ease: cubic-bezier(0.2,0,0,1);
+}
 
-  .toggle { position: relative; width: 51px; height: 31px; flex-shrink: 0; }
-  .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
-  .track {
-    position: absolute; inset: 0;
-    background: var(--border);
-    border-radius: 31px;
-    transition: background .2s;
-    cursor: pointer;
-    border: 2px solid rgba(0,0,0,.04);
-    background: #e5e5ea;
-  }
-  @media (prefers-color-scheme: dark) { .track { background: #39393d; } }
-  .track:before {
-    content: '';
-    position: absolute;
-    width: 27px; height: 27px;
-    left: 0px; top: 0px;
-    background: #fff;
-    border-radius: 50%;
-    box-shadow: 0 2px 4px rgba(0,0,0,.3);
-    transition: transform .2s;
-  }
-  .toggle input:checked + .track { background: var(--accent); }
-  .toggle input:checked + .track:before { transform: translateX(20px); }
+/* ---- Dark: plain, calm, neutral -- deliberately NOT expressive ---- */
+[data-theme="dark"] {
+  --bg: #121212;
+  --bg-image: none;
+  --surface: #1e1e1e;
+  --surface-flat: #1e1e1e;
+  --surface-border: rgba(255,255,255,0.09);
+  --hairline: rgba(255,255,255,0.09);
+  --on-surface: #e8e8e8;
+  --on-surface-dim: #b0b0b0;
+  --on-surface-faint: #8a8a8a;
+  --primary: #5b9bf7;
+  --primary-2: #86b6f9;
+  --on-primary: #06254f;
+  --success: #4cbb6c;  --on-success: #04210e;
+  --error: #ff6b60;    --on-error: #3a0703;
+  --warn: #f0c04a;
+  --soft-primary: rgba(91,155,247,0.20);
+  --soft-success: rgba(76,187,108,0.20);
+  --soft-error: rgba(255,107,96,0.20);
+  --soft-warn: rgba(240,192,74,0.18);
+  --seg-bg: #2a2a2a;
+  --field-bg: #181818;
+  --field-dot: rgba(255,255,255,0.17);
+  --field-mark: rgba(255,255,255,0.15);
+  --radius-sm: 10px; --radius-md: 14px; --radius-lg: 16px; --radius-pill: 999px; --radius-seg: 12px;
+  --shadow: none; --shadow-soft: none; --blur: none;
+  --ease: cubic-bezier(0.2,0,0,1);
+  --nav-bg: #1a1a1a;
+}
 
-  .action-btn {
-    background: var(--input-bg);
-    color: var(--accent);
-    border: none;
-    border-radius: 8px;
-    padding: 7px 14px;
-    font-size: 14px;
-    font-family: inherit;
-    cursor: pointer;
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-  .action-btn:active { opacity: .6; }
+/* ---- Light: counterpart to Dark ---- */
+[data-theme="light"] {
+  --bg: #f4f5f7;
+  --bg-image: none;
+  --surface: #ffffff;
+  --surface-flat: #ffffff;
+  --surface-border: rgba(0,0,0,0.09);
+  --hairline: rgba(0,0,0,0.09);
+  --on-surface: #1c1c1c;
+  --on-surface-dim: #55575c;
+  --on-surface-faint: #6b6b6b;
+  --primary: #2f6fd6;
+  --primary-2: #4b84e0;
+  --on-primary: #ffffff;
+  --success: #177a3c;  --on-success: #ffffff;
+  --error: #c62d21;    --on-error: #ffffff;
+  --warn: #8a5a00;
+  --soft-primary: rgba(47,111,214,0.13);
+  --soft-success: rgba(23,122,60,0.13);
+  --soft-error: rgba(198,45,33,0.12);
+  --soft-warn: rgba(138,90,0,0.13);
+  --seg-bg: #eceef2;
+  --field-bg: #eceff3;
+  --field-dot: rgba(0,0,0,0.19);
+  --field-mark: rgba(0,0,0,0.15);
+  --radius-sm: 10px; --radius-md: 14px; --radius-lg: 16px; --radius-pill: 999px; --radius-seg: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08); --shadow-soft: 0 1px 2px rgba(0,0,0,0.06); --blur: none;
+  --ease: cubic-bezier(0.2,0,0,1);
+  --nav-bg: #ffffff;
+}
 
-  .bar {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    background: var(--card);
-    border-top: 1px solid var(--separator);
-    padding: 10px 16px;
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
-    display: flex;
-    gap: 10px;
-  }
-  .btn {
-    flex: 1;
-    border-radius: 10px;
-    padding: 12px;
-    font-size: 15px;
-    font-family: inherit;
-    font-weight: 500;
-    cursor: pointer;
-    border: none;
-  }
-  .btn-secondary { background: var(--input-bg); color: var(--fg); }
-  .btn-danger    { background: var(--input-bg); color: var(--danger); }
-  .btn-primary   { background: var(--accent); color: #fff; }
-  .btn:active { opacity: .7; }
+/* Lighter effects: no blur, no shadows. For older/slower GPUs. */
+[data-fx="lite"] { --blur: none; --shadow: none; --shadow-soft: none; }
 
-  .log-wrap { margin: 10px 16px 0; }
-  #log {
-    font-size: 11px;
-    font-family: 'Menlo', 'Courier New', monospace;
-    color: var(--dim);
-    max-height: 90px;
-    overflow-y: auto;
+/* ===================================================================
+   BASE
+=================================================================== */
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+/* The document itself never scrolls. The app is a fixed-height column: one inner scroller plus the
+   nav at the bottom. That is what keeps the nav still when you pull down or fling past an edge,
+   because there is no page-level overscroll left to drag it around. */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background-color: var(--bg);
+  background-image: var(--bg-image);
+  background-attachment: fixed;
+  color: var(--on-surface);
+  font: 15px/1.45 var(--font);
+  -webkit-text-size-adjust: 100%;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease);
+}
+h1, h2, h3, h4, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+button { font-family: inherit; color: inherit; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; height: 100%; max-width: var(--maxw); margin: 0 auto; }
+.scroller { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch; }
+
+.topbar { display: flex; align-items: center; padding: 16px 20px 8px; padding-top: calc(16px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
+.brand-mark { width: 34px; height: 34px; margin-right: 12px; flex-shrink: 0; }
+.topbar h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.2px; }
+.ver-chip {
+  margin-left: auto; font-size: 12px; font-weight: 600; color: var(--on-surface-dim);
+  background: var(--seg-bg); padding: 4px 10px; border-radius: var(--radius-pill);
+}
+.ver-chip:empty { display: none; }
+
+.content { padding: 10px 16px 28px; }
+.page { background-color: var(--bg); background-image: var(--bg-image); background-attachment: fixed; }
+
+.surface {
+  position: relative; background: var(--surface); border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 4px; }
+.section-head h3, .section-title { font-size: 13px; font-weight: 600; color: var(--on-surface-dim); }
+.section-title { margin: 22px 4px 8px; }
+.link-btn { background: none; border: 0; padding: 6px 2px; font-size: 13px; font-weight: 600; color: var(--primary); cursor: pointer; }
+.caption { font-size: 12.5px; color: var(--on-surface-dim); margin-top: 8px; line-height: 1.5; }
+
+/* ---- banners ---- */
+.banner {
+  padding: 14px 16px; margin-bottom: 14px; border-radius: var(--radius-md);
+  font-size: 13.5px; line-height: 1.5; border: 1px solid transparent;
+}
+.banner.err  { background: var(--soft-error); border-color: var(--error); }
+.banner.warn { background: var(--soft-warn);  border-color: var(--warn); }
+.banner.update { position: relative; background: var(--surface); border: 1.5px solid var(--primary); padding-right: 46px; }
+.banner.update h4 { font-size: 15px; margin-bottom: 4px; }
+.banner.update p { color: var(--on-surface-dim); margin-bottom: 12px; }
+.banner .x {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 0; border-radius: 50%;
+  background: var(--seg-bg); color: var(--on-surface-dim); font-size: 16px; line-height: 1; cursor: pointer;
+}
+
+/* ---- buttons / switch ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 16px;
+  border-radius: var(--radius-pill); border: 1px solid var(--surface-border); background: var(--seg-bg);
+  font-size: 13.5px; font-weight: 600; cursor: pointer;
+  transition: transform 150ms var(--ease), background-color 200ms, color 200ms;
+}
+.btn:active { transform: scale(0.96); }
+.btn svg { width: 16px; height: 16px; margin-right: 7px; flex-shrink: 0; }
+.btn.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.btn.armed { background: var(--soft-error); color: var(--error); border-color: var(--error); }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+
+.switch {
+  position: relative; width: 50px; height: 30px; flex-shrink: 0; padding: 0; border: 0; border-radius: 999px;
+  background: var(--seg-bg); box-shadow: inset 0 0 0 1px var(--hairline); cursor: pointer;
+  transition: background-color 200ms;
+}
+.switch::after {
+  content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--on-surface-dim); transition: transform 240ms var(--ease), background-color 200ms;
+}
+.switch[aria-checked="true"] { background: var(--primary); box-shadow: none; }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--on-primary); }
+
+/* ===================================================================
+   HOME
+=================================================================== */
+.home-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 22px;
+  grid-template-areas: "status" "stats" "limit" "field" "recent";
+}
+.a-status { grid-area: status; } .a-limit { grid-area: limit; } .a-field { grid-area: field; }
+.a-stats { grid-area: stats; }   .a-recent { grid-area: recent; }
+
+/* status hero */
+.hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 16px; row-gap: 12px; align-items: center; padding-top: 4px; }
+.hero-phone { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: auto; height: 164px; transition: filter 250ms, opacity 250ms; }
+.hero.is-off .hero-phone { filter: grayscale(1); opacity: 0.6; }
+.hero-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.12; }
+.hero-sub { margin-top: 4px; font-size: 13px; color: var(--on-surface-dim); line-height: 1.4; }
+.power {
+  grid-column: 2; height: 44px; border: 0; border-radius: var(--radius-pill); font-size: 16px; font-weight: 700;
+  cursor: pointer; transition: transform 150ms var(--ease), background-color 200ms, color 200ms;
+}
+.power:active { transform: scale(0.98); }
+.power.start { background: var(--success); color: var(--on-success); }
+.power.stop  { background: var(--seg-bg); color: var(--on-surface); box-shadow: inset 0 0 0 1px var(--surface-border); }
+.power[disabled] { opacity: 0.6; cursor: default; }
+
+/* finger limit */
+.limit-label { font-size: 13px; font-weight: 600; color: var(--on-surface-dim); margin: 0 2px 8px; }
+.seg { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px; background: var(--seg-bg); border-radius: var(--radius-seg); }
+.seg-thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5);
+  border-radius: var(--thumb-radius, var(--radius-seg)); background: var(--primary); box-shadow: var(--shadow-soft);
+  transform: translateX(calc(var(--i, 1) * 100%));
+  transition: transform 280ms var(--ease), border-radius 280ms var(--ease);
+}
+.seg button {
+  position: relative; z-index: 1; height: 50px; border: 0; background: transparent; border-radius: var(--radius-seg);
+  font-size: 19px; font-weight: 700; color: var(--on-surface-dim); cursor: pointer; transition: color 200ms;
+}
+.seg button[aria-checked="true"] { color: var(--on-primary); }
+
+/* the touch field: the one bold element on the page */
+.field {
+  position: relative; height: clamp(200px, 31vh, 340px); border-radius: var(--radius-lg);
+  background: var(--field-bg); border: 1px solid var(--surface-border); box-shadow: var(--shadow-soft);
+  overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.field canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.field-hint {
+  position: absolute; left: 16px; right: 16px; bottom: 14px; text-align: center; pointer-events: none;
+  font-size: 13px; color: var(--on-surface-faint); transition: opacity 200ms;
+}
+.field-readout {
+  position: absolute; top: 12px; left: 16px; display: flex; align-items: baseline; pointer-events: none;
+  font-size: 12.5px; color: var(--on-surface-dim); opacity: 0; transition: opacity 200ms;
+}
+.field-readout b { font-size: 22px; font-weight: 700; color: var(--on-surface); margin-right: 5px; font-variant-numeric: tabular-nums; }
+.field-readout span { margin-right: 14px; }
+.field.has-touch .field-readout { opacity: 1; }
+.field.has-touch .field-hint { opacity: 0; }
+.field-note {
+  position: absolute; top: 12px; right: 12px; max-width: 62%; padding: 5px 11px; border-radius: var(--radius-pill);
+  background: var(--soft-warn); color: var(--on-surface); font-size: 12px; font-weight: 600; pointer-events: none;
+}
+.field.has-touch .field-note { top: auto; bottom: 12px; max-width: calc(100% - 24px); }
+.legend { display: flex; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: var(--on-surface-dim); }
+.legend span { display: flex; align-items: center; margin: 0 18px 4px 0; }
+.legend svg { width: 20px; height: 20px; margin-right: 7px; flex-shrink: 0; }
+
+/* stats: an inline strip with hairlines, not tiles */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat { min-width: 0; padding: 2px 14px; border-left: 1px solid var(--hairline); }
+.stat:first-child { border-left: 0; padding-left: 2px; }
+.stat dd { font-size: 27px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat dt { font-size: 12.5px; color: var(--on-surface-dim); margin-top: 3px; line-height: 1.3; }
+.stat.lead dd { color: var(--primary); }
+
+/* event rows (Home "latest" and the Logs feed share this) */
+.feed li { display: flex; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--hairline); }
+.feed li:first-child { border-top: 0; }
+.ev-ico {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; margin-right: 12px;
+  display: flex; align-items: center; justify-content: center; background: var(--seg-bg); color: var(--on-surface-dim);
+}
+.ev-ico svg { width: 17px; height: 17px; }
+.ev-caught .ev-ico { background: var(--soft-primary); color: var(--primary); }
+.ev-warn   .ev-ico { background: var(--soft-warn);    color: var(--warn); }
+.ev-err    .ev-ico { background: var(--soft-error);   color: var(--error); }
+.ev-body { min-width: 0; }
+.ev-title { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.ev-detail { font-size: 12.5px; color: var(--on-surface-dim); margin-top: 2px; word-break: break-word; }
+.feed-empty { padding: 18px 2px; font-size: 13.5px; color: var(--on-surface-dim); }
+
+/* Tablets. Portrait stays a single, centered column (a second column would leave the
+   lower half of the screen empty); landscape gets the status on the left and a big
+   field on the right, which is where a ten-finger test actually has room. */
+@media (min-width: 760px) {
+  .content, .topbar { width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+  .field { height: clamp(260px, 38vh, 480px); }
+}
+@media (min-width: 760px) and (orientation: landscape) {
+  .content, .topbar { max-width: none; }
+  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 30px; align-items: start;
+    grid-template-areas: "status field" "stats field" "limit field" "recent field"; }
+  .a-field { position: sticky; top: 14px; }
+  .field { height: clamp(320px, 62vh, 560px); }
+}
+
+/* ===================================================================
+   LOGS
+=================================================================== */
+.toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.toolbar .btn { width: 100%; padding: 0 8px; white-space: nowrap; }
+.toolbar .btn.wide { grid-column: 1 / -1; height: 48px; }
+.chips { display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.chip {
+  height: 36px; padding: 0 15px; margin: 0 8px 6px 0; border-radius: var(--radius-pill);
+  border: 1px solid var(--surface-border); background: transparent; color: var(--on-surface-dim);
+  font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 200ms, color 200ms;
+}
+.chip[aria-pressed="true"] { background: var(--soft-primary); color: var(--primary); border-color: transparent; }
+.raw-toggle { margin: 0 0 6px auto; display: flex; align-items: center; font-size: 13px; color: var(--on-surface-dim); }
+.raw-toggle .switch { margin-left: 10px; transform: scale(0.85); transform-origin: right center; }
+.panel { padding: 6px 16px; }
+.panel .feed { height: clamp(200px, 36vh, 380px); overflow-y: auto; overscroll-behavior: contain; }
+.raw {
+  margin: 8px 0; padding: 10px 12px; height: clamp(200px, 36vh, 380px); overflow: auto; overscroll-behavior: contain; border-radius: var(--radius-sm);
+  background: var(--field-bg); font: 11px/1.65 "Roboto Mono", ui-monospace, monospace;
+}
+.raw div { white-space: pre-wrap; word-break: break-all; color: var(--on-surface-dim); }
+.raw .r-err { color: var(--error); } .raw .r-warn { color: var(--warn); } .raw .r-v { color: var(--on-surface-faint); }
+
+.tools { padding: 0 16px; }
+.tool-row { display: flex; align-items: center; padding: 14px 0; border-top: 1px solid var(--hairline); }
+.tool-row:first-child { border-top: 0; }
+.tool-text { flex: 1; min-width: 0; margin-right: 14px; }
+.tool-title { font-size: 14.5px; font-weight: 600; }
+.tool-sub { font-size: 12.5px; color: var(--on-surface-dim); margin-top: 2px; line-height: 1.45; }
+
+/* ===================================================================
+   TUNE
+=================================================================== */
+.lead { font-size: 14px; color: var(--on-surface-dim); margin: 2px 4px 14px; line-height: 1.55; }
+.group { padding: 4px 16px 6px; margin-bottom: 14px; }
+.group-title { font-size: 13px; font-weight: 600; color: var(--on-surface-dim); padding: 12px 0 0; }
+.setting { padding: 14px 0; border-top: 1px solid var(--hairline); }
+.group-title + .setting { border-top: 0; }
+.setting-head { display: flex; align-items: baseline; justify-content: space-between; }
+.setting-name { font-size: 14.5px; font-weight: 600; }
+.setting-val { font-size: 14.5px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; margin-left: 12px; white-space: nowrap; }
+.setting-help { font-size: 12.5px; color: var(--on-surface-dim); line-height: 1.5; margin-top: 2px; }
+.setting.dirty .setting-val::before { content: "\2022\00a0"; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; margin: 6px 0 0; background: transparent; }
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--hairline);
+  background: linear-gradient(to right, var(--primary) var(--pct, 0%), var(--seg-bg) var(--pct, 0%));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%;
+  background: var(--primary); border: 4px solid var(--bg); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-soft);
+}
+.actions { display: grid; grid-template-columns: 1fr 1.4fr; column-gap: 10px; margin-top: 4px; }
+.actions .btn { height: 48px; }
+
+/* ===================================================================
+   THEME
+=================================================================== */
+.theme-option {
+  display: flex; align-items: center; width: 100%; padding: 12px; margin-bottom: 10px; text-align: left; cursor: pointer;
+  border-radius: var(--radius-md); border: 1px solid var(--surface-border); background: var(--surface);
+  transition: transform 150ms var(--ease), box-shadow 200ms;
+}
+.theme-option:active { transform: scale(0.985); }
+.theme-option[aria-checked="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.theme-preview {
+  position: relative; width: 88px; height: 58px; margin-right: 14px; flex-shrink: 0; overflow: hidden;
+  border-radius: 14px; border: 1px solid var(--surface-border);
+  background-color: var(--bg); background-image: var(--bg-image); color: var(--on-surface);
+}
+.theme-preview .tp-half { position: absolute; top: 0; bottom: 0; width: 50%; background-color: var(--bg); background-image: var(--bg-image); }
+.tp-card { position: absolute; left: 9px; right: 9px; top: 10px; height: 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--surface-border); }
+.tp-pill { position: absolute; left: 9px; bottom: 9px; width: 34px; height: 14px; border-radius: 7px; background: var(--primary); }
+.tp-dot { position: absolute; bottom: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--on-surface-faint); }
+.theme-info { flex: 1; min-width: 0; }
+.theme-name { font-size: 15px; font-weight: 600; }
+.theme-desc { font-size: 12.5px; color: var(--on-surface-dim); margin-top: 2px; }
+.theme-check { width: 22px; height: 22px; flex-shrink: 0; margin-left: 8px; color: var(--primary); opacity: 0; transition: opacity 150ms; }
+.theme-option[aria-checked="true"] .theme-check { opacity: 1; }
+.fx-row { padding: 14px 16px; display: flex; align-items: center; }
+
+/* ===================================================================
+   ABOUT
+=================================================================== */
+.about-card { padding: 20px 18px; margin-bottom: 14px; }
+.about-card h3 { font-size: 15px; margin-bottom: 6px; }
+.about-card p { font-size: 14px; line-height: 1.6; color: var(--on-surface-dim); margin-bottom: 16px; }
+.about-card p:last-child { margin-bottom: 0; }
+
+/* Find & Fix progress */
+#fix-progress { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-variant-numeric: tabular-nums; }
+#fix-bar { flex: 1; min-width: 0; height: 8px; border: 0; border-radius: var(--radius-pill); overflow: hidden; appearance: none; -webkit-appearance: none; }
+#fix-bar::-webkit-progress-bar { background: var(--soft-primary); }
+#fix-bar::-webkit-progress-value { background: var(--primary); border-radius: var(--radius-pill); transition: width 250ms var(--ease); }
+#fix-result, #fix-steps { margin-top: 12px; overflow-wrap: anywhere; }
+#fix-steps { list-style: none; padding: 0; font-size: 14px; }
+#fix-steps li { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--hairline); }
+#fix-steps b { flex: 0 0 16px; text-align: center; color: var(--success); }
+#fix-steps .fail b { color: var(--error); }
+#fix-steps .info b { color: var(--on-surface-dim); }
+#btn-fix-run:disabled::before, #fix-steps .run b {
+  content: ''; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: fix-spin .8s linear infinite;
+}
+#btn-fix-run:disabled::before { margin-right: 8px; }
+#fix-steps .run b { color: var(--primary); }
+@keyframes fix-spin { to { transform: rotate(360deg); } }
+.about-head { display: flex; align-items: center; margin-bottom: 16px; }
+.about-head svg { width: 56px; height: 56px; margin-right: 14px; flex-shrink: 0; }
+.about-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
+.about-head p { margin: 2px 0 0; font-size: 13px; }
+.device-card { display: flex; align-items: center; gap: 18px; padding: 16px 18px; margin-bottom: 14px; border-radius: var(--radius-lg); background: #4d0509; color: #ffd9dc; }
+.device-art { position: relative; width: 116px; height: 116px; flex-shrink: 0; display: grid; place-items: center; }
+.device-art svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(255,217,220,0.12); }
+.device-art img { position: relative; height: 96px; width: auto; }
+.device-model { font-size: 34px; font-weight: 500; line-height: 1.15; }
+.device-name { font-size: 15px; color: #f3b0b8; margin-top: 2px; }
+@media (max-width: 359px) { .device-card { gap: 10px; padding: 14px 12px; } .device-art { width: 96px; height: 96px; } .device-art img { height: 82px; } .device-name { font-size: 13px; } }
+
+/* ===================================================================
+   NAV + TOAST
+=================================================================== */
+/* Keep the bar outside the scroller and the icon above the selection indicator. */
+.bottom-nav {
+  position: relative; flex: 0 0 auto; z-index: 5; display: flex;
+  height: calc(var(--nav-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  background: var(--nav-bg); box-shadow: 0 -1px 0 var(--hairline);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.nav-indicator { display: none; }
+.nav-item {
+  flex: 1; min-width: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  -webkit-appearance: none; appearance: none; outline: none; box-shadow: none; white-space: nowrap;
+  background: none; border: 0; padding: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1px;
+  color: var(--on-surface-dim); cursor: pointer; transition: color 200ms;
+}
+.nav-item .ico { position: relative; width: 64px; max-width: 100%; height: 32px; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-pill); }
+.nav-item:focus-visible .ico { box-shadow: inset 0 0 0 2px var(--primary); }
+html:not([data-theme="expressive"]) .nav-item .ico::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 16px;
+  background: var(--soft-primary); opacity: 0; transform: scaleX(0.35);
+  transition: transform 380ms var(--ease), opacity 140ms linear;
+}
+.nav-item .ic { position: relative; width: 24px; height: 24px; }
+.nav-item .ic-f { display: none; }
+.nav-item[aria-current="page"] { color: var(--on-surface); font-weight: 700; }
+.nav-item[aria-current="page"] .ico { color: var(--primary); }
+html:not([data-theme="expressive"]) .nav-item[aria-current="page"] .ico::before { opacity: 1; transform: scaleX(1); }
+.nav-item[aria-current="page"] .ic-o { display: none; }
+.nav-item[aria-current="page"] .ic-f { display: block; animation: ic-pop 420ms var(--ease); }
+html:not([data-theme="expressive"]) .nav-item:active .ico::before { opacity: 1; transform: scaleX(0.9); }
+@keyframes ic-pop { from { transform: scale(0.7); } to { transform: scale(1); } }
+.ic { display: inline-block; flex-shrink: 0; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-h) + 18px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); z-index: 20;
+  max-width: 92vw; max-width: min(92vw, 440px); padding: 12px 18px; border-radius: var(--radius-pill);
+  background: var(--on-surface); color: var(--bg); font-size: 13.5px; font-weight: 600; text-align: center;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35); opacity: 0; pointer-events: none;
+  transform: translate(-50%, 12px); transition: opacity 200ms, transform 260ms var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: var(--error); color: var(--on-error); }
+
+/* ===================================================================
+   MATERIAL EXPRESSIVE — scope component styles to the app, not previews.
+=================================================================== */
+.theme-preview[data-theme="expressive"] .tp-card { background: var(--surface-container-high); }
+html[data-theme="expressive"] body { font: var(--body); letter-spacing: 0.25px; overflow-wrap: anywhere; }
+html[data-theme="expressive"] :is(.topbar h1, .about-head h2) { font: var(--title-lg); letter-spacing: 0; }
+[data-theme="expressive"] :is(.hero-title, .stat dd) { font: var(--headline); letter-spacing: -0.3px; }
+[data-theme="expressive"] .hero-title { font: var(--title-lg); }
+[data-theme="expressive"] :is(.tool-title, .setting-name, .theme-name, .about-card h3, .ev-title, .banner h4, .limit-label, .section-head h3) {
+  font: var(--title); letter-spacing: 0.15px;
+}
+[data-theme="expressive"] :is(.hero-sub, .caption, .lead, .banner, .tool-sub, .setting-help, .theme-desc, .ev-detail, .about-card p, .feed-empty, .toast) {
+  font: var(--body); letter-spacing: 0.25px;
+}
+[data-theme="expressive"] :is(.btn, .chip, .link-btn, .group-title, .setting-val) { font: var(--label); letter-spacing: 0.1px; }
+[data-theme="expressive"] :is(.ver-chip, .stat dt, .nav-item, .field-note) { font: var(--label-sm); letter-spacing: 0.4px; }
+[data-theme="expressive"] .section-title { font: var(--title-lg); letter-spacing: 0; margin-bottom: 12px; color: var(--on-surface); }
+[data-theme="expressive"] :is(.section-head h3, .limit-label) { color: var(--on-surface); }
+[data-theme="expressive"] :is(.group-title, .link-btn) { color: var(--primary); }
+[data-theme="expressive"] :is(.ver-chip, .setting-val) {
+  background: var(--secondary-container); color: var(--on-secondary-container); padding: 5px 12px; border-radius: var(--radius-pill);
+}
+[data-theme="expressive"] .setting.dirty .setting-val { background: var(--primary-container); color: var(--on-primary-container); }
+
+/* Tonal status card and finger selector. Keep the indicator's five equal travel steps. */
+[data-theme="expressive"] .home-grid { row-gap: 18px; }
+[data-theme="expressive"] .hero {
+  background: var(--primary-container); color: var(--on-primary-container); padding: 16px;
+  column-gap: 16px; border-radius: var(--radius-lg); box-shadow: var(--shadow-soft);
+}
+[data-theme="expressive"] .hero-sub { color: inherit; margin-top: 4px; font-size: 13px; line-height: 18px; }
+[data-theme="expressive"] .power { height: 44px; font: var(--title); letter-spacing: 0.15px; }
+[data-theme="expressive"] .power.start { background: var(--primary); color: var(--on-primary); }
+[data-theme="expressive"] .power.stop { background: var(--surface-container-lowest); color: var(--primary); box-shadow: none; }
+[data-theme="expressive"] .stat { padding: 0 6px; text-align: center; }
+[data-theme="expressive"] .stat.lead { margin: 0; }
+[data-theme="expressive"] .stat dd { white-space: normal; }
+[data-theme="expressive"] .stat dt { margin-top: 0; }
+[data-theme="expressive"] .a-stats .caption { text-align: center; font-size: 12px; margin-top: 6px; }
+[data-theme="expressive"] .seg { background: var(--secondary-container); }
+[data-theme="expressive"] .seg-thumb { transition: transform 360ms var(--ease), border-radius 220ms var(--ease); }
+[data-theme="expressive"] .seg:active .seg-thumb { border-radius: 16px; }
+[data-theme="expressive"] .seg button { color: var(--on-secondary-container); font: var(--title-lg); height: 48px; }
+[data-theme="expressive"] .seg button[aria-checked="true"] { color: var(--on-primary); }
+[data-theme="expressive"] .field { border-color: color-mix(in srgb, var(--on-surface-dim) 30%, transparent); }
+[data-theme="expressive"] .field-note { color: var(--warn); max-width: calc(100% - 24px); }
+
+/* Filled, tonal and outlined actions. Reserve ::before for the Fix spinner. */
+[data-theme="expressive"] .btn {
+  min-height: 44px; height: auto; padding: 6px 16px; background: var(--secondary-container); color: var(--on-secondary-container);
+}
+[data-theme="expressive"] .btn.primary { background: var(--primary); color: var(--on-primary); min-height: 48px; }
+[data-theme="expressive"] :is(#btn-clear, #btn-tune-reset, #btn-fix-logs):not(.armed) {
+  background: transparent; color: var(--primary); border-color: var(--outline);
+}
+[data-theme="expressive"] .btn.armed { background: var(--error-container); color: var(--on-error-container); }
+[data-theme="expressive"] .toolbar .btn { white-space: normal; padding-inline: 8px; }
+[data-theme="expressive"] .actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+[data-theme="expressive"] .actions .btn { min-height: 48px; padding-inline: 10px; }
+[data-theme="expressive"] .link-btn { border-radius: var(--radius-pill); min-height: 40px; padding: 0 12px; }
+[data-theme="expressive"] .chip { border-radius: var(--radius-sm); border-color: var(--outline); padding: 0 12px; }
+[data-theme="expressive"] .chip[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+[data-theme="expressive"] .chip[aria-pressed="true"]::before { content: '\2713'; margin-right: 6px; }
+[data-theme="expressive"] :is(.power, .btn, .link-btn, .chip, .seg button, .theme-option) {
+  position: relative; overflow: hidden;
+  transition: transform 240ms var(--ease), border-radius 240ms var(--ease), background-color 250ms var(--ease), color 200ms;
+}
+[data-theme="expressive"] :is(.power, .btn, .link-btn, .chip, .seg button, .theme-option)::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: currentColor; opacity: 0; transform: scale(0.5); transition: transform 320ms var(--ease), opacity 200ms;
+}
+@media (hover: hover) {
+  [data-theme="expressive"] :is(.power, .btn, .link-btn, .chip, .seg button, .theme-option):enabled:hover::after {
+    transform: scale(1); opacity: 0.08;
   }
-  #log div { padding: 1px 0; }
-  .ok  { color: var(--ok) !important; }
-  .err { color: var(--danger) !important; }
-  .wrn { color: var(--warn) !important; }
+}
+[data-theme="expressive"] :is(.power, .btn, .link-btn, .chip, .seg button, .theme-option):enabled:active::after {
+  transform: scale(1); opacity: 0.14;
+}
+[data-theme="expressive"] :is(.power, .btn, .chip):enabled:active { transform: scale(0.97); border-radius: var(--radius-sm); }
+[data-theme="expressive"] button:disabled { transform: none; }
+
+/* 52 × 32 switch with a growing thumb and a 16px check. */
+[data-theme="expressive"] .switch {
+  width: 52px; height: 32px; border: 2px solid var(--outline); box-shadow: none; background: var(--surface-container-highest);
+  transition: background-color 220ms var(--ease), border-color 220ms var(--ease);
+}
+[data-theme="expressive"] .raw-toggle .switch { transform: none; }
+[data-theme="expressive"] .switch::after {
+  top: 2px; left: 2px; width: 24px; height: 24px; transform: scale(0.667); background: var(--outline);
+}
+[data-theme="expressive"] .switch[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
+[data-theme="expressive"] .switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--on-primary); }
+[data-theme="expressive"] .switch::before {
+  content: ''; position: absolute; z-index: 1; top: 6px; left: 6px; width: 16px; height: 16px; opacity: 0;
+  background: var(--primary); clip-path: polygon(5% 51%, 15% 41%, 39% 65%, 85% 19%, 95% 29%, 39% 85%);
+  transition: transform 240ms var(--ease), opacity 200ms;
+}
+[data-theme="expressive"] .switch[aria-checked="true"]::before { transform: translateX(20px); opacity: 1; }
+[data-theme="expressive"] .switch:active::after { transform: scale(1.15); }
+[data-theme="expressive"] .switch[aria-checked="true"]:active::after { transform: translateX(20px) scale(1.15); }
+
+/* Thick track, inset endpoint stops and a separated vertical handle. */
+[data-theme="expressive"] input[type="range"] { height: 48px; margin: 2px 0; cursor: pointer; }
+[data-theme="expressive"] input[type="range"]::-webkit-slider-runnable-track {
+  height: 16px; box-shadow: none;
+  background: radial-gradient(circle at 8px center, var(--on-primary) 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 8px) center, var(--primary) 2px, transparent 2.5px),
+    linear-gradient(to right, var(--primary) var(--pct, 0%), var(--secondary-container) var(--pct, 0%));
+}
+[data-theme="expressive"] input[type="range"]::-webkit-slider-thumb {
+  width: 16px; height: 44px; margin-top: -14px; border-radius: var(--radius-pill); box-shadow: none;
+  background: var(--primary); border: 4px solid var(--surface-container); transition: transform 220ms var(--ease);
+}
+[data-theme="expressive"] input[type="range"]:active::-webkit-slider-thumb { transform: scale(0.85, 1.08); }
+
+/* Cards, grouped list items and feedback. */
+[data-theme="expressive"] .surface { background: var(--surface-container); }
+[data-theme="expressive"] .theme-option { background: var(--surface-container-low); }
+[data-theme="expressive"] .theme-option[aria-checked="true"] {
+  background: var(--primary-container); color: var(--on-primary-container); box-shadow: none;
+}
+[data-theme="expressive"] .theme-option[aria-checked="true"] .theme-desc { color: inherit; }
+[data-theme="expressive"] #recent { padding: 4px 16px; border-radius: var(--radius-lg); background: var(--surface-container-low); }
+[data-theme="expressive"] .feed li { padding: 12px 0; align-items: center; }
+[data-theme="expressive"] .ev-ico { width: 40px; height: 40px; background: var(--surface-container-highest); }
+[data-theme="expressive"] .ev-ico svg { width: 22px; height: 22px; }
+[data-theme="expressive"] .ev-caught .ev-ico { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+[data-theme="expressive"] :is(.ev-err .ev-ico, .banner.err, #fix-steps .fail b) { background: var(--error-container); color: var(--on-error-container); }
+[data-theme="expressive"] :is(.ev-warn .ev-ico, .banner.warn) { background: var(--soft-warn); color: var(--warn); }
+[data-theme="expressive"] .banner { border: 0; padding: 16px; }
+[data-theme="expressive"] .banner.update { background: var(--primary-container); color: var(--on-primary-container); padding-right: 56px; }
+[data-theme="expressive"] .banner.update p { color: inherit; }
+[data-theme="expressive"] .banner .x { width: 40px; height: 40px; font-size: 22px; color: inherit; background: transparent; }
+[data-theme="expressive"] .toast {
+  width: calc(100% - 32px); max-width: 440px; text-align: left; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--inverse-surface); color: var(--inverse-on-surface); box-shadow: var(--shadow);
+}
+[data-theme="expressive"] .toast.err { background: var(--error); color: var(--on-error); }
+
+/* The native value covers the track's end stop as Fix reaches 100%. */
+[data-theme="expressive"] #fix-bar { height: 12px; }
+[data-theme="expressive"] #fix-bar::-webkit-progress-bar {
+  background: radial-gradient(circle at calc(100% - 6px) center, var(--primary) 2px, transparent 2.5px), var(--secondary-container);
+}
+[data-theme="expressive"] #fix-percent { font: var(--label); color: var(--primary); text-align: right; min-width: 4ch; }
+[data-theme="expressive"] #btn-fix-run:disabled { opacity: 1; background: var(--primary-container); color: var(--on-primary-container); }
+[data-theme="expressive"] #fix-result { font: var(--title); letter-spacing: 0.15px; }
+[data-theme="expressive"] #fix-steps li {
+  border: 0; background: var(--surface-container-lowest); border-radius: 4px; padding: 12px; margin-top: 2px;
+}
+[data-theme="expressive"] #fix-steps li:first-child { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+[data-theme="expressive"] #fix-steps li:last-child { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+[data-theme="expressive"] #fix-steps b { flex-basis: 20px; height: 20px; line-height: 20px; border-radius: 50%; }
+[data-theme="expressive"] #fix-steps :is(.ok, .fixed) b { background: var(--soft-success); color: var(--success); }
+[data-theme="expressive"] #fix-steps .info b { background: var(--surface-container-highest); }
+[data-theme="expressive"] #fix-steps .run { background: var(--primary-container); color: var(--on-primary-container); }
+[data-theme="expressive"] #fix-steps .run b { color: inherit; }
+
+/* One shared pill follows the selected icon. Labels stay below it. */
+[data-theme="expressive"] .bottom-nav { background: var(--surface-container); box-shadow: var(--shadow); }
+[data-theme="expressive"] .nav-indicator {
+  display: block; position: absolute; left: 0; height: 32px; pointer-events: none;
+  border-radius: 999px; background: var(--secondary-container);
+}
+[data-theme="expressive"] .nav-indicator.sliding { transition: transform 360ms var(--ease); }
+[data-theme="expressive"] .nav-item { letter-spacing: 0.1px; }
+[data-theme="expressive"] .nav-item .ico { width: 56px; max-width: calc(100% - 8px); }
+[data-theme="expressive"] .nav-item[aria-current="page"] { font-weight: 700; }
+[data-theme="expressive"] .nav-item[aria-current="page"] .ico { color: var(--on-secondary-container); }
+[data-theme="expressive"] .nav-item:active .ico { color: var(--primary); }
+@media (hover: hover) {
+  [data-theme="expressive"] .nav-item:hover .ico { color: var(--primary); }
+}
+
+@media (max-width: 430px) {
+  [data-theme="expressive"] .actions { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  [data-theme="expressive"] .theme-preview { margin-right: 10px; }
+  [data-theme="expressive"] .hero-title { font-size: 20px; line-height: 26px; }
+  .hero-phone { height: 144px; }
+  [data-theme="expressive"] .nav-item { font-size: 11px; }
+}
+[data-fx="lite"] .toast { box-shadow: none; }
+[data-fx="lite"] .nav-indicator.sliding, [data-fx="lite"] .nav-item,
+html[data-fx="lite"] .nav-item .ico::before { transition: none; }
+[data-fx="lite"] .nav-item .ic-f { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  #fix-bar::-webkit-progress-value { transition: none; }
+  input[type="range"]::-webkit-slider-thumb { transition: none !important; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+  }
+}
+
+.sw-head{display:flex;justify-content:space-between;align-items:center;margin:4px 4px 8px;font-size:16px;font-weight:400}
+.sw .group-title{padding:14px 4px 8px}
+.sw-card{padding:0 16px;overflow:hidden}
+.sw .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 0;border-top:1px solid var(--hairline)}
+.sw .row:first-child{border-top:0}
+.sw .row-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.sw small{display:block;font-size:12px;color:var(--on-surface-dim);margin-top:2px}
+.sw .warn-text{color:var(--warn)}
+.sw select,.sw input[type=text]{max-width:160px;font:inherit;color:var(--on-surface);background:var(--surface-flat);border:1px solid var(--hairline);border-radius:12px;padding:7px 10px}
+.sw :disabled{opacity:.4}
+.sw .action-btn{font:inherit;font-weight:600;color:var(--primary);background:var(--soft-primary);border:0;border-radius:99px;padding:8px 16px}
+.sw .toggle{position:relative;width:52px;height:32px;flex-shrink:0}
+.sw .toggle input{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;margin:0}
+.sw .track{position:absolute;inset:0;border-radius:99px;border:2px solid var(--on-surface-faint)}
+.sw .track:before{content:"";position:absolute;width:20px;height:20px;left:4px;top:4px;border-radius:50%;background:var(--on-surface-faint);transition:transform .2s}
+.sw input:checked+.track{background:var(--primary);border-color:var(--primary)}
+.sw input:checked+.track:before{transform:translateX(20px);background:var(--on-primary)}
+.sw input:focus-visible+.track{outline:2px solid var(--primary);outline-offset:2px}
+.sw-bar{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;position:sticky;bottom:0;z-index:2;padding:10px 0;background:var(--bg)}
+#log{font-size:12px;color:var(--on-surface-dim);max-height:220px;overflow:auto;padding:4px 16px;overflow-wrap:anywhere}
+#log .ok{color:var(--success)}#log .err{color:var(--error)}
+#sw-file-log{margin:0;padding:12px 16px;font-size:11px;max-height:220px;overflow:auto;white-space:pre-wrap}
+
+/* Red theme: brighter red for small text on black */
+[data-theme="expressive"] :is(.group-title, .link-btn) { color: #e55466; }
+[data-theme="expressive"] .sw .action-btn { color: var(--on-primary-container); }
+html[data-theme="expressive"], html[data-theme="expressive"] body { background: #000; }
 </style>
 </head>
 <body>
+<!-- One hidden sprite: the logo plus every icon, so each glyph exists exactly once.
+     Style: Material 3 Expressive. Rounded corners and caps on a 24px grid; navigation icons come
+     as an outlined/filled pair (outlined when idle, filled when selected); event icons are filled glyphs. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="tgl-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c50018"/>
+      <stop offset="100%" stop-color="#8e0006"/>
+    </linearGradient>
+    <symbol id="tg-logo" viewBox="0 0 512 512">
+      <g transform="translate(-14,-14) scale(22.5)">
+        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" fill="url(#tgl-grad)" stroke="#4d0509" stroke-width="0.35"/>
+      </g>
+      <circle cx="193.5" cy="238.5" r="52.5" fill="none" stroke="#fff1f2" stroke-width="11" stroke-dasharray="17.5 12.5" opacity="0.65"/>
+      <line x1="167.3" y1="212.3" x2="219.8" y2="264.8" stroke="#fff1f2" stroke-width="11" stroke-linecap="round"/>
+      <line x1="219.8" y1="212.3" x2="167.3" y2="264.8" stroke="#fff1f2" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="298.5" cy="328.5" r="62.5" fill="none" stroke="#fff1f2" stroke-width="11" opacity="0.55"/>
+      <circle cx="298.5" cy="328.5" r="37.5" fill="#fff1f2"/>
+    </symbol>
 
-<div class="header">
-  <div class="header-text">
-    <h1>Kernel-Profile</h1>
-    <p>v7.0</p>
-  </div>
-  <button class="lang-btn" id="btnLang">EN</button>
-</div>
+    <!-- ===== navigation: outlined (idle) and filled (selected) ===== -->
+    <symbol id="n-home-o" viewBox="0 0 24 24"><path d="M12 2.8L18.4 5.2C19.4 5.58 20 6.4 20 7.4V11.6C20 16.4 16.9 19.9 12.5 21.3Q12 21.45 11.5 21.3C7.1 19.9 4 16.4 4 11.6V7.4C4 6.4 4.6 5.58 5.6 5.2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="n-home-f" viewBox="0 0 24 24"><path d="M12 2.8L18.4 5.2C19.4 5.58 20 6.4 20 7.4V11.6C20 16.4 16.9 19.9 12.5 21.3Q12 21.45 11.5 21.3C7.1 19.9 4 16.4 4 11.6V7.4C4 6.4 4.6 5.58 5.6 5.2Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 
+    <mask id="m-logs"><rect width="24" height="24" fill="#fff"/><path d="M8.5 9.2h7M8.5 13h7M8.5 16.8h4" stroke="#000" stroke-width="2" stroke-linecap="round" fill="none"/></mask>
+    <symbol id="n-logs-o" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 9.2h7M8.5 13h7M8.5 16.8h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="n-logs-f" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="4.2" fill="currentColor" stroke="currentColor" stroke-width="2" mask="url(#m-logs)"/></symbol>
+
+    <symbol id="n-tune-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h7.5M16.5 6.5H20M4 12h2.5M11.5 12H20M4 17.5h9M18 17.5h2"/><circle cx="14" cy="6.5" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="15.5" cy="17.5" r="2.5"/></symbol>
+    <symbol id="n-tune-f" viewBox="0 0 24 24"><path d="M4 6.5h7M17 6.5H20M4 12h2M12 12H20M4 17.5h8.5M18.5 17.5H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="6.5" r="3.2" fill="currentColor"/><circle cx="9" cy="12" r="3.2" fill="currentColor"/><circle cx="15.5" cy="17.5" r="3.2" fill="currentColor"/></symbol>
+
+    <symbol id="n-fix-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3.5 17.5a2.1 2.1 0 0 0 3 3l5.2-5.2a4.5 4.5 0 0 0 6-6L14.5 12l-2.5-2.5 2.7-3.2Z"/></symbol>
+    <symbol id="n-fix-f" viewBox="0 0 24 24" fill="currentColor"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3.5 17.5a2.1 2.1 0 0 0 3 3l5.2-5.2a4.5 4.5 0 0 0 6-6L14.5 12l-2.5-2.5 2.7-3.2Z"/></symbol>
+
+    <symbol id="n-theme-o" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></symbol>
+    <symbol id="n-theme-f" viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 0 1 0 19Z" fill="currentColor"/><path d="M12 2.5a9.5 9.5 0 0 0 0 19Z" fill="currentColor" opacity="0.38"/></symbol>
+
+    <mask id="m-info"><rect width="24" height="24" fill="#fff"/><circle cx="12" cy="8.1" r="1.35" fill="#000"/><path d="M12 11.4v5.1" stroke="#000" stroke-width="2.2" stroke-linecap="round" fill="none"/></mask>
+    <symbol id="n-about-o" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="8.1" r="1.25" fill="currentColor"/><path d="M12 11.4v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="n-about-f" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor" mask="url(#m-info)"/></symbol>
+
+    <!-- ===== events: filled glyphs ===== -->
+    <symbol id="e-burst" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.4" r="2.9"/><circle cx="7" cy="16.4" r="2.9"/><circle cx="17" cy="16.4" r="2.9"/></symbol>
+    <mask id="m-stuck"><rect width="24" height="24" fill="#fff"/><path d="M9.6 8.7v6.6M14.4 8.7v6.6" stroke="#000" stroke-width="2.3" stroke-linecap="round" fill="none"/></mask>
+    <symbol id="e-stuck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="currentColor" mask="url(#m-stuck)"/></symbol>
+    <mask id="m-fail"><rect width="24" height="24" fill="#fff"/><path d="M12 10v3.9l2.5 1.6" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask>
+    <symbol id="e-failsafe" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7.9" fill="currentColor" mask="url(#m-fail)"/><path d="M9.5 3h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="e-wake" viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4C7.58 4 4.01 7.58 4.01 12S7.58 20 12 20c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z" fill="currentColor"/></symbol>
+    <symbol id="e-start" viewBox="0 0 24 24"><path d="M8 6.1v11.8c0 .9 1 1.45 1.76.96l9.1-5.9c.7-.45.7-1.47 0-1.92l-9.1-5.9C9 4.65 8 5.2 8 6.1Z" fill="currentColor"/></symbol>
+    <symbol id="e-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.8" fill="currentColor"/></symbol>
+    <mask id="m-warn"><rect width="24" height="24" fill="#fff"/><path d="M12 9.5v4.1" stroke="#000" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="12" cy="16.5" r="1.2" fill="#000"/></mask>
+    <symbol id="e-problem" viewBox="0 0 24 24"><path d="M12 3.4c.55 0 1.05.29 1.33.76l7.6 12.9c.58.99-.13 2.24-1.33 2.24H4.4c-1.2 0-1.91-1.25-1.33-2.24l7.6-12.9c.28-.47.78-.76 1.33-.76Z" fill="currentColor" mask="url(#m-warn)"/></symbol>
+    <symbol id="e-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="currentColor" mask="url(#m-info)"/></symbol>
+
+    <!-- ===== toolbar ===== -->
+    <symbol id="t-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v5.5a3 3 0 0 0 3 3h1.5"/></symbol>
+    <symbol id="t-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10.5m0 0l-4-4m4 4l4-4"/><path d="M5 18.5h14"/></symbol>
+    <symbol id="t-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/><path d="M6.5 7l.8 11.2a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8L17.5 7"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <div class="scroller" id="scroller">
+
+  <header class="topbar">
+    <h1>Nothing Phone 1</h1>
+    <span class="ver-chip" id="ver-chip"></span>
+  </header>
+
+  <main class="content">
+
+    <div class="banner warn" id="bridge-banner" hidden>
+      This page talks to your root manager, and it isn't answering. Open Spacewar-Tuner from the module list inside your root manager (KernelSU, APatch or similar) instead of a browser.
+    </div>
+
+    <div class="banner update" id="update-banner" hidden>
+      <button class="x" id="ub-close" aria-label="Dismiss this update notice">&times;</button>
+      <h4 id="ub-title">Update available</h4>
+      <p id="ub-summary"></p>
+      <button class="btn primary" id="ub-update-btn">View update</button>
+    </div>
+
+    <!-- ================= HOME ================= -->
+    <section class="page" id="page-home" data-page="home"><div class="sw">
+<div class="sw-head"><span>Kernel-Profile : Spacewar</span></div>
 <div class="section">
-  <div class="section-title" data-t="profile">Profile</div>
-  <div class="card">
+  <div class="group-title" data-t="profile">Profile</div>
+  <div class="surface sw-card">
     <div class="row">
       <div class="row-label" data-t="preset">Preset</div>
       <select id="PROFILE">
-        <option value="custom">Custom</option>
+        <option value="custom">Spacewar</option>
         <option value="gaming">Gaming</option>
         <option value="battery">Battery</option>
         <option value="balanced">Balanced</option>
@@ -212,8 +863,8 @@
 </div>
 
 <div class="section">
-  <div class="section-title" data-t="cpu_section">CPU / Memory / Render</div>
-  <div class="card">
+  <div class="group-title" data-t="cpu_section">CPU / Memory / Render</div>
+  <div class="surface sw-card">
     <div class="row">
       <div class="row-label">
         <span data-t="cpu_gov">CPU Governor</span>
@@ -267,8 +918,8 @@
 </div>
 
 <div class="section">
-  <div class="section-title" data-t="touch_section">Touch</div>
-  <div class="card">
+  <div class="group-title" data-t="touch_section">Touch</div>
+  <div class="surface sw-card">
     <div class="row">
       <div class="row-label">
         <span data-t="manage_touch">Manage Touch</span>
@@ -333,14 +984,14 @@
     <div id="gameList"></div>
     <div class="row">
       <div class="row-label" data-t="touch_status">Touch Status</div>
-      <button class="btn btn-secondary" id="btnTouchInfo" data-t-btn="run">Run</button>
+      <button class="action-btn" id="btnTouchInfo" data-t-btn="run">Run</button>
     </div>
   </div>
 </div>
 
 <div class="section">
-  <div class="section-title" data-t="anim_section">Animations / Doze</div>
-  <div class="card">
+  <div class="group-title" data-t="anim_section">Animations / Doze</div>
+  <div class="surface sw-card">
     <div class="row">
       <div class="row-label" data-t="manage_anim">Manage Animations</div>
       <label class="toggle"><input type="checkbox" id="MANAGE_ANIM"><span class="track"></span></label>
@@ -378,8 +1029,8 @@
 </div>
 
 <div class="section">
-  <div class="section-title">Auto modes</div>
-  <div class="card">
+  <div class="group-title">Auto modes</div>
+  <div class="surface sw-card">
     <div class="row">
       <div class="row-label">Auto mode<small>Listed apps, battery preset and screen-off switch CPU limits. Press Apply</small></div>
       <label class="toggle"><input type="checkbox" id="AUTO_MODE"><span class="track"></span></label>
@@ -400,8 +1051,8 @@
 </div>
 
 <div class="section">
-  <div class="section-title" data-t="privacy_section">Privacy</div>
-  <div class="card">
+  <div class="group-title" data-t="privacy_section">Privacy</div>
+  <div class="surface sw-card">
     <div class="row">
       <div class="row-label">
         <span data-t="hide_oem">Hide OEM Unlock</span>
@@ -424,8 +1075,8 @@
 </div>
 
 <div class="section">
-  <div class="section-title" data-t="actions_section">Actions</div>
-  <div class="card">
+  <div class="group-title" data-t="actions_section">Actions</div>
+  <div class="surface sw-card">
     <div class="row">
       <div class="row-label" data-t="kill_ms">Kill Mediaserver</div>
       <button class="action-btn" id="btnKillMS" data-t-btn="run">Run</button>
@@ -437,17 +1088,1418 @@
   </div>
 </div>
 
-<div class="log-wrap">
-  <div id="log"></div>
-</div>
+<div class="sw-bar"><button class="btn" id="btnReload" data-t-btn="reload">Reload</button><button class="btn" id="btnReset" data-t-btn="reset">Reset</button><button class="btn primary" id="btnApply" data-t-btn="apply">Apply</button></div></div></section>
 
-<div class="bar">
-  <button class="btn btn-secondary" id="btnReload" data-t-btn="reload">Reload</button>
-  <button class="btn btn-danger"    id="btnReset"  data-t-btn="reset">Reset</button>
-  <button class="btn btn-primary"   id="btnApply"  data-t-btn="apply">Apply</button>
-</div>
+    <!-- ================= LOGS ================= -->
+    <section class="page" id="page-logs" data-page="logs" hidden>
+      <div class="banner err" id="error-banner" hidden></div>
+<h3 class="section-title">Spacewar-Tuner</h3><div class="surface panel"><pre id="sw-file-log">Loading…</pre></div>
+<h3 class="section-title">Activity</h3><div class="surface panel"><div id="log" aria-live="polite"></div></div>
+<h3 class="section-title">TouchGuard</h3>
 
+      <div class="toolbar">
+        <button class="btn primary wide" id="btn-report">
+          <svg class="ic" aria-hidden="true"><use href="#t-copy"/></svg>
+          <span class="lbl">Copy support report</span>
+        </button>
+        <button class="btn" id="btn-save">
+          <svg class="ic" aria-hidden="true"><use href="#t-download"/></svg>
+          <span class="lbl">Save log</span>
+        </button>
+        <button class="btn" id="btn-clear">
+          <svg class="ic" aria-hidden="true"><use href="#t-trash"/></svg>
+          <span class="lbl">Clear</span>
+        </button>
+      </div>
+
+      <div class="chips">
+        <button class="chip" id="chip-all" aria-pressed="true">Everything</button>
+        <button class="chip" id="chip-caught" aria-pressed="false">Caught</button>
+        <button class="chip" id="chip-problems" aria-pressed="false">Problems</button>
+        <div class="raw-toggle">Raw lines <button class="switch" id="raw-switch" role="switch" aria-checked="false" aria-label="Show raw log lines"></button></div>
+      </div>
+
+      <div class="surface panel">
+        <ul class="feed" id="feed"><li class="feed-empty">Loading&hellip;</li></ul>
+        <div class="raw" id="raw" hidden></div>
+      </div>
+      <p class="caption" id="log-caption">&nbsp;</p>
+
+      <h3 class="section-title">Tools</h3>
+      <div class="surface tools">
+        <div class="tool-row">
+          <div class="tool-text">
+            <div class="tool-title">Verbose logging</div>
+            <div class="tool-sub">Records every touch going down and up. Useful for chasing a rare bug, but it makes the log long.</div>
+          </div>
+          <button class="switch" id="sw-verbose" role="switch" aria-checked="false" aria-label="Verbose logging"></button>
+        </div>
+        <div class="tool-row">
+          <div class="tool-text">
+            <div class="tool-title">Restart the filter</div>
+            <div class="tool-sub">Stops it and lets the supervisor bring it back fresh.</div>
+          </div>
+          <button class="btn" id="btn-restart"><span class="lbl">Restart</span></button>
+        </div>
+        <div class="tool-row">
+          <div class="tool-text">
+            <div class="tool-title">Refresh touch</div>
+            <div class="tool-sub">Turns the screen off and on, like pressing power twice. Can wake up a touch panel that froze. You may need to unlock afterwards.</div>
+          </div>
+          <button class="btn" id="btn-refresh-touch"><span class="lbl">Refresh</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TUNE ================= -->
+    <section class="page" id="page-tune" data-page="tune" hidden>
+      <div class="home-grid">
+
+        <div class="a-status">
+          <div class="hero is-loading" id="hero">
+            <img class="hero-phone" src="img/phone1-back.webp" alt="Nothing Phone (1)">
+            <div>
+              <h2 class="hero-title" id="hero-title" aria-live="polite">Checking&hellip;</h2>
+              <p class="hero-sub" id="hero-sub">&nbsp;</p>
+            </div>
+            <button class="power" id="power-btn" disabled>&hellip;</button>
+          </div>
+        </div>
+
+        <div class="a-limit">
+          <div class="limit-label" id="limit-label">Allow up to</div>
+          <div class="seg" id="seg" role="radiogroup" aria-labelledby="limit-label" style="--i:1">
+            <span class="seg-thumb" aria-hidden="true"></span>
+          </div>
+          <p class="caption" id="limit-help"></p>
+        </div>
+
+        <div class="a-field">
+          <div class="field" id="field">
+            <canvas id="field-cv" role="img" aria-label="Touch test area. Fingers you place here are drawn as they arrive."></canvas>
+            <div class="field-readout" aria-hidden="true">
+              <b id="fd-now">0</b><span>down</span>
+              <b id="fd-peak">0</b><span>most at once</span>
+            </div>
+            <div class="field-note" id="field-note" hidden>Filter is off, so everything gets through</div>
+            <div class="field-hint" id="field-hint">Touch here to test</div>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span class="real">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.55"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>
+              <i style="font-style:normal;color:var(--on-surface-dim)">Real touch, passes through</i>
+            </span>
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6" opacity="0.7"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8"/></svg>
+              Ghost touch, dropped before apps see it
+            </span>
+          </div>
+        </div>
+
+        <div class="a-stats">
+          <dl class="stats">
+            <div class="stat lead"><dd id="st-caught">0</dd><dt>Ghosts caught</dt></div>
+            <div class="stat"><dd id="st-bursts">0</dd><dt>Bursts</dt></div>
+            <div class="stat"><dd id="st-stuck">0</dd><dt>Stuck touches</dt></div>
+          </dl>
+          <p class="caption">From the log, which resets at boot and on Start.</p>
+        </div>
+
+        <div class="a-recent">
+          <div class="section-head">
+            <h3>Latest activity</h3>
+            <button class="link-btn" id="see-all">Open logs</button>
+          </div>
+          <ul class="feed" id="recent"><li class="feed-empty">Nothing yet.</li></ul>
+        </div>
+
+      </div>
+    <h3 class="section-title">Filter tuning</h3>
+      <p class="lead">The defaults suit most devices. Change these only when you're chasing something specific, like long presses ending too soon or ghosts stuck near the status bar.</p>
+      <div id="tune-groups"></div>
+      <div class="actions">
+        <button class="btn" id="btn-tune-reset">Reset to defaults</button>
+        <button class="btn primary" id="btn-tune-apply" disabled>Save and restart filter</button>
+      </div>
+      <p class="caption" id="tune-running">&nbsp;</p>
+    
+      <h3 class="section-title" style="margin-top:6px">Fix TouchGuard</h3>
+      <div class="surface about-card">
+        <p>If TouchGuard is not detecting touch, the status says off when it is on, or touches feel wrong, run this. It finds your touchscreen, checks the binary, settings, supervisor and virtual touchscreen, fixes what it can, and starts the filter again — no reboot needed in most cases.</p>
+        <button class="btn primary" id="btn-fix-run" style="width:100%">Find &amp; Fix TouchGuard</button>
+        <div id="fix-progress" hidden>
+          <progress id="fix-bar" max="100" value="0" aria-label="Fix progress"></progress>
+          <span id="fix-percent" aria-hidden="true">0%</span>
+        </div>
+        <div id="fix-result" role="status" hidden></div>
+        <ul id="fix-steps" aria-label="Fix checklist"></ul>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn" id="btn-fix-restart">Restart filter</button>
+          <button class="btn" id="btn-fix-logs">Open logs</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= THEME ================= -->
+    <section class="page" id="page-theme" data-page="theme" hidden>
+      <h3 class="section-title" style="margin-top:6px">Appearance</h3>
+      <div id="theme-list" role="radiogroup" aria-label="Theme"></div>
+      <h3 class="section-title">Performance</h3>
+      <div class="surface fx-row">
+        <div class="tool-text">
+          <div class="tool-title">Lighter effects</div>
+          <div class="tool-sub">Turns off background blur and shadows. Try it if the page feels sluggish on an older device.</div>
+        </div>
+        <button class="switch" id="sw-fx" role="switch" aria-checked="false" aria-label="Lighter effects"></button>
+      </div>
+    <h3 class="section-title">About TouchGuard</h3>
+      <div class="surface about-card">
+        <div class="about-head">
+          <svg aria-hidden="true"><use href="#tg-logo"/></svg>
+          <div>
+            <h2>TouchGuard</h2>
+            <p id="version-label">Ghost touch filter</p>
+          </div>
+        </div>
+        <h3>What it does</h3>
+        <p>TouchGuard watches your screen for touches that don't add up &mdash; several fingers appearing out of nowhere, or one spot getting stuck &mdash; and quietly filters them out before they ever reach your apps. Everything you actually do with your fingers passes through completely untouched.</p>
+        <h3>How to use it</h3>
+        <p>On the Tune tab, pick the highest number of fingers you'd ever use at once &mdash; most people pick 1 or 2 &mdash; and make sure the status at the top says the filter is on. That's the whole job: no daily upkeep, and changing your mind later costs one tap. The Tune tab is only for fixing a specific problem.</p>
+      </div>
+      <div class="device-card">
+        <div class="device-art">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M100.0 50.0L99.7 52.2L98.9 54.3L97.6 56.3L96.0 58.1L94.2 59.8L92.5 61.4L90.9 62.9L89.7 64.4L88.8 66.1L88.3 67.9L88.1 69.8L88.1 72.0L88.2 74.3L88.2 76.8L88.1 79.2L87.6 81.5L86.7 83.6L85.4 85.4L83.6 86.7L81.5 87.6L79.2 88.1L76.8 88.2L74.3 88.2L72.0 88.1L69.8 88.1L67.9 88.3L66.1 88.8L64.4 89.7L62.9 90.9L61.4 92.5L59.8 94.2L58.1 96.0L56.3 97.6L54.3 98.9L52.2 99.7L50.0 100.0L47.8 99.7L45.7 98.9L43.7 97.6L41.9 96.0L40.2 94.2L38.6 92.5L37.1 90.9L35.6 89.7L33.9 88.8L32.1 88.3L30.2 88.1L28.0 88.1L25.7 88.2L23.2 88.2L20.8 88.1L18.5 87.6L16.4 86.7L14.6 85.4L13.3 83.6L12.4 81.5L11.9 79.2L11.8 76.8L11.8 74.3L11.9 72.0L11.9 69.8L11.7 67.9L11.2 66.1L10.3 64.4L9.1 62.9L7.5 61.4L5.8 59.8L4.0 58.1L2.4 56.3L1.1 54.3L0.3 52.2L0.0 50.0L0.3 47.8L1.1 45.7L2.4 43.7L4.0 41.9L5.8 40.2L7.5 38.6L9.1 37.1L10.3 35.6L11.2 33.9L11.7 32.1L11.9 30.2L11.9 28.0L11.8 25.7L11.8 23.2L11.9 20.8L12.4 18.5L13.3 16.4L14.6 14.6L16.4 13.3L18.5 12.4L20.8 11.9L23.2 11.8L25.7 11.8L28.0 11.9L30.2 11.9L32.1 11.7L33.9 11.2L35.6 10.3L37.1 9.1L38.6 7.5L40.2 5.8L41.9 4.0L43.7 2.4L45.7 1.1L47.8 0.3L50.0 0.0L52.2 0.3L54.3 1.1L56.3 2.4L58.1 4.0L59.8 5.8L61.4 7.5L62.9 9.1L64.4 10.3L66.1 11.2L67.9 11.7L69.8 11.9L72.0 11.9L74.3 11.8L76.8 11.8L79.2 11.9L81.5 12.4L83.6 13.3L85.4 14.6L86.7 16.4L87.6 18.5L88.1 20.8L88.2 23.2L88.2 25.7L88.1 28.0L88.1 30.2L88.3 32.1L88.8 33.9L89.7 35.6L90.9 37.1L92.5 38.6L94.2 40.2L96.0 41.9L97.6 43.7L98.9 45.7L99.7 47.8Z"/></svg>
+          <img src="img/phone1-duo.webp" alt="">
+        </div>
+        <div>
+          <div class="device-model">A063</div>
+          <div class="device-name">Nothing | Spacewar</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FIX ================= -->
+    
+
+    <!-- ================= ABOUT ================= -->
+    
+
+  </main>
+
+  </div><!-- /scroller -->
+
+  <nav class="bottom-nav" id="nav" aria-label="Sections">
+    <span class="nav-indicator" aria-hidden="true"></span>
+    <button class="nav-item" data-page="home" aria-current="page">
+      <span class="ico"><svg class="ic ic-o" aria-hidden="true"><use href="#n-home-o"/></svg><svg class="ic ic-f" aria-hidden="true"><use href="#n-home-f"/></svg></span>Home
+    </button>
+    <button class="nav-item" data-page="tune">
+      <span class="ico"><svg class="ic ic-o" aria-hidden="true"><use href="#n-tune-o"/></svg><svg class="ic ic-f" aria-hidden="true"><use href="#n-tune-f"/></svg></span>Tune
+    </button>
+    <button class="nav-item" data-page="logs">
+      <span class="ico"><svg class="ic ic-o" aria-hidden="true"><use href="#n-logs-o"/></svg><svg class="ic ic-f" aria-hidden="true"><use href="#n-logs-f"/></svg></span>Logs
+    </button>
+    <button class="nav-item" data-page="theme">
+      <span class="ico"><svg class="ic ic-o" aria-hidden="true"><use href="#n-theme-o"/></svg><svg class="ic ic-f" aria-hidden="true"><use href="#n-theme-f"/></svg></span>Theme
+    </button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
 <script>
+(function () {
+'use strict';
+
+/* ===================================================================
+   Constants
+=================================================================== */
+const MODDIR = '/data/adb/modules/Spacewar-Tuner/touchguard';
+const MAX_OPTION = 5;
+const THEMES = ['glass', 'expressive', 'dark', 'light', 'system'];
+const THEME_META = {
+  glass:      { name: 'Liquid Glass',        desc: 'Translucent, glossy, iOS-inspired' },
+  expressive: { name: 'Material Expressive', desc: 'Bold color, playful shapes and motion' },
+  dark:       { name: 'Dark',                desc: 'Plain and calm, easy on the eyes' },
+  light:      { name: 'Light',               desc: 'Clean and bright' },
+  system:     { name: 'System default',      desc: "Follows your phone's setting" },
+};
+const PAGES = ['home', 'tune', 'logs', 'theme'];
+const $ = (id) => document.getElementById(id);
+
+/* ===================================================================
+   Root shell bridge. KernelSU-family managers expose window.ksu.exec(cmd).
+   It's typically async and resolves to {errno, stdout}, but a raw string
+   is handled too in case a fork shapes it differently. (Unchanged.)
+=================================================================== */
+function shellExec() {
+  if (window.ksu && typeof window.ksu.exec === 'function') return window.ksu.exec.bind(window.ksu);
+  if (window.apatch && typeof window.apatch.exec === 'function') return window.apatch.exec.bind(window.apatch);
+  if (window.mmrl && typeof window.mmrl.exec === 'function') return window.mmrl.exec.bind(window.mmrl);
+  return null;
+}
+async function runShell(cmd) {
+  const exec = shellExec();
+  if (!exec) throw new Error('No root shell bridge is available in this WebView — open Spacewar-Tuner from your root manager');
+  const result = await exec(cmd);
+  if (typeof result === 'string') return result;
+  if (result && typeof result.stdout === 'string') return result.stdout;
+  if (result && typeof result.out === 'string') return result.out;
+  if (result && typeof result.stderr === 'string' && !result.stdout) return '';
+  return String(result == null ? '' : result);
+}
+function withDir(s) { return s.replace(/@M@/g, MODDIR); }
+
+/* ===================================================================
+   Small helpers
+=================================================================== */
+function fmtDuration(sec) {
+  if (!(sec >= 0)) return '\u2013';
+  sec = Math.floor(sec);
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+  if (d) return d + 'd\u00a0' + h + 'h';
+  if (h) return h + 'h\u00a0' + m + 'm';
+  if (m) return m + 'm';
+  return sec + 's';
+}
+function fmtMs(ms) {
+  if (ms >= 1000) return (ms % 1000 ? (ms / 1000).toFixed(1) : String(ms / 1000)) + ' s';
+  return ms + ' ms';
+}
+function ordinal(n) {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return n + 'th';
+  return n + (['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+}
+function toNum(v) { const n = parseInt(v, 10); return isNaN(n) ? 0 : n; }
+function delay(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+// Bound a pending shell call as well as the time between polls.
+async function beforeDeadline(promise, deadline, message) {
+  let timer;
+  const timeout = new Promise(function (_, reject) {
+    timer = setTimeout(function () { reject(new Error(message)); }, Math.max(0, deadline - Date.now()));
+  });
+  try { return await Promise.race([promise, timeout]); }
+  finally { clearTimeout(timer); }
+}
+
+let toastTimer = 0;
+window.swToast = toast;
+function toast(text, kind) {
+  const t = $('toast');
+  t.textContent = text;
+  t.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.className = 'toast'; }, 3400);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+  } catch (e) { /* fall through to the older route */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  } catch (e) { return false; }
+}
+
+// Two-tap confirmation for actions with a cost: first tap arms the button, second runs it.
+function confirmTap(btn, armedLabel, action) {
+  const lbl = btn.querySelector('.lbl');
+  const orig = lbl.textContent;
+  let t = 0;
+  function disarm() { clearTimeout(t); btn.classList.remove('armed'); lbl.textContent = orig; btn.dataset.armed = ''; }
+  btn.addEventListener('click', function () {
+    if (btn.dataset.armed === '1') { disarm(); action(); return; }
+    btn.dataset.armed = '1'; btn.classList.add('armed'); lbl.textContent = armedLabel;
+    t = setTimeout(disarm, 4000);
+  });
+}
+
+/* ===================================================================
+   Theme (+ lighter effects). The saved choice is cached in localStorage so
+   the right theme paints on the very first frame; theme.conf stays the
+   source of truth and wins once it has been read.
+=================================================================== */
+function resolveTheme(choice) {
+  if (choice !== 'system') return choice;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function applyTheme(choice) {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', resolveTheme(choice));
+  root.setAttribute('data-theme-choice', choice);
+  document.querySelectorAll('.theme-option').forEach(function (el) {
+    el.setAttribute('aria-checked', el.dataset.choice === choice ? 'true' : 'false');
+  });
+  try { localStorage.setItem('tg-theme', choice); } catch (e) {}
+  positionNavIndicator(false);
+  fieldColors(); fieldDraw();
+}
+async function setTheme(choice) {
+  applyTheme(choice);
+  try { await runShell('echo ' + choice + ' > ' + MODDIR + '/theme.conf'); } catch (e) { /* not fatal */ }
+}
+async function loadTheme() {
+  let raw = '';
+  try {
+    raw = (await runShell('cat ' + MODDIR + '/theme.conf')).trim();
+  } catch (e) { /* Missing config uses the first-run theme. */ }
+  applyTheme(THEMES.indexOf(raw) !== -1 ? raw : 'expressive');
+}
+const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+if (mq) {
+  const onScheme = function () { if (document.documentElement.getAttribute('data-theme-choice') === 'system') applyTheme('system'); };
+  if (mq.addEventListener) mq.addEventListener('change', onScheme); else if (mq.addListener) mq.addListener(onScheme);
+}
+
+function applyFx(mode) {
+  document.documentElement.setAttribute('data-fx', mode === 'lite' ? 'lite' : 'full');
+  $('sw-fx').setAttribute('aria-checked', mode === 'lite' ? 'true' : 'false');
+  try { localStorage.setItem('tg-fx', mode === 'lite' ? 'lite' : 'full'); } catch (e) {}
+}
+async function loadFx() {
+  try {
+    const raw = (await runShell('cat ' + MODDIR + '/effects.conf 2>/dev/null')).trim();
+    if (raw === 'lite' || raw === 'full') applyFx(raw);
+  } catch (e) {}
+}
+$('sw-fx').onclick = async function () {
+  const next = $('sw-fx').getAttribute('aria-checked') === 'true' ? 'full' : 'lite';
+  applyFx(next);
+  try { await runShell('echo ' + next + ' > ' + MODDIR + '/effects.conf'); } catch (e) {}
+};
+
+function previewHTML(key) {
+  if (key === 'system') {
+    return '<div class="theme-preview">' +
+      '<div class="tp-half" data-theme="light" style="left:0"><div class="tp-card"></div><div class="tp-pill"></div></div>' +
+      '<div class="tp-half" data-theme="dark" style="right:0"><div class="tp-card" style="left:6px"></div><div class="tp-pill" style="left:auto;right:9px"></div></div>' +
+      '</div>';
+  }
+  return '<div class="theme-preview" data-theme="' + key + '"><div class="tp-card"></div><div class="tp-pill"></div>' +
+    '<div class="tp-dot" style="right:34px"></div><div class="tp-dot" style="right:21px"></div><div class="tp-dot" style="right:9px"></div></div>';
+}
+(function buildThemeList() {
+  const list = $('theme-list');
+  THEMES.forEach(function (key) {
+    const meta = THEME_META[key];
+    const el = document.createElement('button');
+    el.className = 'theme-option'; el.dataset.choice = key;
+    el.setAttribute('role', 'radio'); el.setAttribute('aria-checked', 'false');
+    el.innerHTML = previewHTML(key) +
+      '<span class="theme-info"><span class="theme-name" style="display:block">' + meta.name + '</span><span class="theme-desc" style="display:block">' + meta.desc + '</span></span>' +
+      '<svg class="theme-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    el.onclick = function () { setTheme(key); };
+    list.appendChild(el);
+  });
+})();
+
+/* ===================================================================
+   Navigation
+=================================================================== */
+let currentPage = 'home';
+const nav = $('nav');
+const navItems = nav.querySelectorAll('.nav-item');
+const navIndicator = nav.querySelector('.nav-indicator');
+
+function positionNavIndicator(slide) {
+  if (document.documentElement.dataset.theme !== 'expressive') return;
+  const bar = nav.getBoundingClientRect();
+  const icon = nav.querySelector('[aria-current="page"] .ico').getBoundingClientRect();
+  navIndicator.classList.toggle('sliding', slide);
+  navIndicator.style.width = icon.width + 'px';
+  navIndicator.style.top = (icon.top - bar.top) + 'px';
+  navIndicator.style.transform = 'translateX(' + (icon.left - bar.left) + 'px)';
+}
+function layoutNav() {
+  requestAnimationFrame(function () { positionNavIndicator(false); });
+}
+layoutNav();
+if (document.fonts) document.fonts.ready.then(layoutNav);
+window.addEventListener('resize', layoutNav);
+window.addEventListener('orientationchange', layoutNav);
+
+function showPage(name) {
+  if (PAGES.indexOf(name) === -1) return;
+  if (name !== currentPage) $('page-' + currentPage).hidden = true;
+  currentPage = name;
+  $('page-' + name).hidden = false;
+  navItems.forEach(function (b) {
+    if (b.dataset.page === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  $('scroller').scrollTop = 0;
+  positionNavIndicator(true);
+  if (name === 'tune') { refreshStatus(); setTimeout(fieldResize, 0); }
+  if (name === 'logs') { renderErrorBanner(); refreshLog(); document.dispatchEvent(new Event('sw-logs')); }
+  if (name === 'tune') loadTune();
+}
+navItems.forEach(function (b) { b.onclick = function () { showPage(b.dataset.page); }; });
+$('see-all').onclick = function () { showPage('logs'); };
+
+/* ===================================================================
+   Event parsing. The daemon's own lines carry no timestamps (only the
+   supervisor's lines do), so this only ever claims order and counts,
+   never "3 minutes ago".
+=================================================================== */
+const ICON = {};
+['burst', 'stuck', 'failsafe', 'wake', 'start', 'stop', 'problem', 'info'].forEach(function (k) {
+  ICON[k] = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#e-' + k + '"/></svg>';
+});
+
+function parseLine(line) {
+  let m;
+  if (/^\[v\]/.test(line)) return { kind: 'verbose' };
+  if ((m = line.match(/^(\d+) visible fingers \(max allowed (\d+)\), blocking until full release/))) {
+    return { kind: 'burst', tone: 'caught', icon: 'burst', title: 'Blocked a burst of ' + m[1] + ' fingers',
+             detail: 'Limit is ' + m[2] + ', so touches were dropped until you lifted' };
+  }
+  if ((m = line.match(/^slot (\d+) stale after (\d+)ms with no movement( \(top zone\))?, hiding it/))) {
+    return { kind: 'stuck', tone: 'caught', icon: 'stuck', title: 'Hid a stuck touch' + (m[3] ? ' near the top of the screen' : ''),
+             detail: 'It hadn\u2019t moved for ' + fmtMs(+m[2]) };
+  }
+  if ((m = line.match(/^blocked for over (\d+)ms, forcing clear as a failsafe/))) {
+    return { kind: 'failsafe', tone: 'warn', icon: 'failsafe', title: 'Released a block that ran too long',
+             detail: 'The failsafe lets go after ' + fmtMs(+m[1]) + ' so touch can\u2019t stay blocked forever' };
+  }
+  if ((m = line.match(/^screen woke but no touch data arrived after (\d+)ms/))) {
+    return { kind: 'wake', tone: 'warn', icon: 'wake', title: 'Touch didn\u2019t wake up with the screen',
+             detail: 'Restarted the filter to resync with the touch driver (waited ' + fmtMs(+m[1]) + ')' };
+  }
+  if ((m = line.match(/^(.*?): stuck touch, filter paused for (\d+)s/))) {
+    return { kind: 'pause', tone: 'warn', icon: 'stuck', title: 'Paused the filter for ' + m[2] + ' s',
+             detail: 'A touch was stuck, so TouchGuard stopped briefly and restarted by itself. ' + m[1] };
+  }
+  if (/^stuck touch: stopping the filter/.test(line)) return { kind: 'quiet' };   // the supervisor's timestamped line above is the one worth showing
+  if (/^stuck touch again, but the filter already paused/.test(line)) {
+    return { kind: 'nopause', tone: 'warn', icon: 'stuck', title: 'Hid a stuck touch without pausing',
+             detail: 'The filter had already paused 3 times in the last minute, so it only hid the touch this time' };
+  }
+  if ((m = line.match(/^(.*?): starting touchguard on (\S+)/))) {
+    return { kind: 'start', tone: 'info', icon: 'start', title: 'Filter started', detail: m[2] + ', ' + m[1] };
+  }
+  if ((m = line.match(/^(.*?): daemon exited, restarting/))) {
+    return { kind: 'restart', tone: 'info', icon: 'wake', title: 'Filter restarted', detail: m[1] };
+  }
+  if ((m = line.match(/^(.*?): disable flag found, stopping supervisor/)) || /disable flag present, exiting cleanly/.test(line)) {
+    return { kind: 'stop', tone: 'info', icon: 'stop', title: 'Filter stopped', detail: m ? m[1] : '' };
+  }
+  if (/^touchguard stopped$/.test(line)) return { kind: 'quiet' };
+  if ((m = line.match(/^touchguard active on (\S+): max (\d+) finger/))) {
+    const st = line.match(/stale timeout (\d+)ms/);
+    return { kind: 'config', tone: 'info', icon: 'info', title: 'Settings loaded',
+             detail: m[2] + ' finger limit' + (st ? ', stuck after ' + fmtMs(+st[1]) : '') };
+  }
+  if (/EVIOCGRAB failed: Device or resource busy/.test(line)) {
+    return { kind: 'problem', tone: 'err', icon: 'problem', title: 'Another process is holding the touchscreen',
+             detail: 'The filter couldn\u2019t take control of it. If this repeats, another touch tool or a second copy of the filter may be running.' };
+  }
+  if (/EVIOCGRAB failed/.test(line))        return { kind: 'problem', tone: 'err', icon: 'problem', title: 'Couldn\u2019t take control of the touchscreen', detail: line };
+  if (/uinput/.test(line))                  return { kind: 'problem', tone: 'err', icon: 'problem', title: 'Couldn\u2019t create the virtual touchscreen', detail: line };
+  if (/not found among input devices/.test(line)) return { kind: 'problem', tone: 'err', icon: 'problem', title: 'Touchscreen not found', detail: line.replace(/^.*?: /, '') };
+  if (/binary missing|touchguard\.conf missing|TS_NAME not resolved/.test(line)) return { kind: 'problem', tone: 'err', icon: 'problem', title: 'The filter can\u2019t start', detail: line.replace(/^.*?: /, '') };
+  if (/cannot open|poll error|read ended|^usage:/.test(line)) return { kind: 'problem', tone: 'err', icon: 'problem', title: 'Lost the touchscreen connection', detail: line };
+  return { kind: 'other', tone: 'info', icon: 'info', title: line, detail: '' };
+}
+
+function eventsFromLines(lines, skip) {
+  const out = [];
+  for (const line of lines) {
+    const ev = parseLine(line);
+    if (ev.kind === 'verbose' || ev.kind === 'quiet' || (skip && skip.indexOf(ev.kind) !== -1)) continue;
+    ev.raw = line;
+    out.push(ev);
+  }
+  return out;
+}
+
+// Newest first. A ghost storm can log dozens of identical lines in a row, so
+// identical neighbours collapse into one row with a count.
+function renderEvents(ul, events, emptyText, limit) {
+  ul.innerHTML = '';
+  if (!events.length) {
+    const li = document.createElement('li'); li.className = 'feed-empty'; li.textContent = emptyText; ul.appendChild(li); return;
+  }
+  const rows = [];
+  for (let i = events.length - 1; i >= 0; i--) {
+    const ev = events[i], last = rows[rows.length - 1];
+    if (last && last.title === ev.title && last.detail === ev.detail && last.kind === ev.kind) last.count++;
+    else rows.push({ kind: ev.kind, tone: ev.tone, icon: ev.icon, title: ev.title, detail: ev.detail, count: 1 });
+  }
+  rows.slice(0, limit || 100).forEach(function (r) {
+    const li = document.createElement('li');
+    li.className = 'ev-' + (r.tone === 'caught' ? 'caught' : r.tone === 'warn' ? 'warn' : r.tone === 'err' ? 'err' : 'info');
+    const ico = document.createElement('span'); ico.className = 'ev-ico'; ico.innerHTML = ICON[r.icon] || ICON.info;
+    const body = document.createElement('div'); body.className = 'ev-body';
+    const t = document.createElement('div'); t.className = 'ev-title'; t.textContent = r.title + (r.count > 1 ? '  \u00d7' + r.count : '');
+    body.appendChild(t);
+    if (r.detail) { const d = document.createElement('div'); d.className = 'ev-detail'; d.textContent = r.detail; body.appendChild(d); }
+    li.appendChild(ico); li.appendChild(body); ul.appendChild(li);
+  });
+}
+
+/* ===================================================================
+   Home: status, finger limit, start/stop
+=================================================================== */
+const S = {
+  loaded: false, running: false, fingers: 2, binOk: true, enabled: false, disabled: false,
+  burst: 0, stuck: 0, failsafe: 0, starts: 0, up: null, verbose: 0, paused: false, recent: [],
+};
+let noBridge = false;
+let busy = null, busyTimer = 0;
+let savingLimit = false, limitKnown = false;
+// Bumped by every state-changing action (a finger-count pick, Start, Stop, Tune, verbose)
+// the instant it's triggered, before any await. An already in-flight refreshStatus()
+// captured an earlier value; on resolving it checks it's still current and discards
+// itself if a newer action happened meanwhile, instead of overwriting newer state with
+// an answer that was already outdated when it was asked for. (Fix from v3.8, kept.)
+let stateGeneration = 0;
+let statusSeq = 0;
+
+function setBusy(kind) {
+  busy = kind; clearTimeout(busyTimer);
+  if (kind) busyTimer = setTimeout(function () { busy = null; renderHome(); }, 9000);
+  renderHome();
+}
+
+// Only report a PID after checking comm. The retry needs just cat and shell builtins.
+const STATUS_PROBE = withDir([
+  ': tg-status',
+  'M=@M@; P=; D=; F=; U=',
+  'set -f',
+  'for field in $(cat "$M/touchguard.status" 2>/dev/null || true); do',
+  '  case "$field" in pid=*) D=${field#pid=} ;; max_fingers=[1-5]) F=${field#max_fingers=} ;; started=*) U=${field#started=} ;; esac',
+  'done',
+  'set +f',
+  'for pid in "$D" "$(cat /data/local/tmp/touchguard.pid 2>/dev/null || true)"; do',
+  '  case "$pid" in ""|0*|*[!0-9]*) continue ;; esac',
+  '  if [ "$(cat /proc/$pid/comm 2>/dev/null)" = touchguard ]; then P=$pid; break; fi',
+  'done',
+  'if [ -z "$P" ] || [ "$P" != "$D" ]; then F=; U=; fi',
+  'case "$U" in *[!0-9]*) U= ;; esac',
+].join('\n'));
+const STATUS_FALLBACK = STATUS_PROBE + '\necho "TGSTATUS|$F|$P||||||||$U"';
+const STATUS_CMD = [
+  STATUS_PROBE,
+  'if [ -z "$P" ]; then',
+  '  if grep -q \'^N: Name="TouchGuard Virtual Touchscreen"$\' /proc/bus/input/devices 2>/dev/null; then P=virt',
+  '  else',
+  '    for name in /sys/class/input/input*/name /sys/class/input/event*/device/name; do',
+  '      if grep -q "^TouchGuard Virtual Touchscreen$" "$name" 2>/dev/null; then P=virt; break; fi',
+  '    done',
+  '  fi',
+  'fi',
+  'C=$(cat "$M/max_fingers.conf" 2>/dev/null || true); case "$C" in [1-5]) F=$C ;; esac',
+  'V=$(cat "$M/verbose_log.conf" 2>/dev/null || true); case "$V" in 0|1) ;; *) V=0 ;; esac',
+  'B=0; E=0; X=0; A=0; L=$M/touchguard.log',
+  '[ -f "$M/touchguard" ] && B=1; [ -f "$M/enabled" ] && E=1',
+  '[ -f /data/local/tmp/touchguard_disable ] && X=1; [ -f /data/local/tmp/touchguard_paused ] && A=1',
+  'log=$(tail -n 400 "$L" 2>/dev/null || true)',
+  'burst=$(printf "%s\\n" "$log" | grep -c "suppressed as excess finger" 2>/dev/null || true)',
+  'stuck=$(printf "%s\\n" "$log" | grep -c "hiding it" 2>/dev/null || true)',
+  'clear=$(printf "%s\\n" "$log" | grep -c "forcing clear" 2>/dev/null || true)',
+  'starts=$(printf "%s\\n" "$log" | grep -c "starting touchguard on" 2>/dev/null || true)',
+  'echo "TGSTATUS|$F|$P|$B|$E|$X|$burst|$stuck|$clear|$starts|$U|$V|$A"',
+  'echo "@@"',
+  'grep -E "suppressed as excess|hiding it|forcing clear|screen woke|EVIOCGRAB|cannot open|uinput|not found among|daemon exited|binary missing|TS_NAME|starting touchguard|disable flag|stuck touch" "$L" 2>/dev/null | tail -n 5 2>/dev/null || true',
+  'echo "@@"',
+].join('\n');
+
+function readLimit(value) {
+  const text = value.trim();
+  return /^[1-5]$/.test(text) ? Number(text) : null;
+}
+async function readSavedLimit() {
+  return readLimit(await runShell('cat ' + MODDIR + '/max_fingers.conf 2>/dev/null'));
+}
+
+function parseStatusOutput(raw) {
+  const prefix = 'TGSTATUS|';
+  const count = v => /^\d+$/.test(v) && Number.isSafeInteger(+v) ? +v : 0;
+  const lines = raw.split('\n').map(line => line.trim());
+  let result = null;
+  for (let i = 0; i < lines.length; i++) {
+    const marker = lines[i].indexOf(prefix);
+    const marked = marker >= 0;
+    const f = lines[i].slice(marked ? marker + prefix.length : 0).split('|').map(v => v.trim());
+    if (!marked && (result || f.length !== 12)) continue;
+    const pid = f[1];
+    if (pid === '' ? f.length < 3 : !/^(?:[1-9]\d*|virt)$/.test(pid)) continue;
+    const start = lines.indexOf('@@', i + 1);
+    const end = lines.indexOf('@@', start + 1);
+    // Field 9 is the daemon's Unix start time. Older replies gave elapsed seconds.
+    result = {
+      pid, fingers: readLimit(f[0]), running: !!pid,
+      burst: count(f[5]), stuck: count(f[6]), failsafe: count(f[7]), starts: Math.max(pid ? 1 : 0, count(f[8])),
+      started: marked && pid ? count(f[9]) : 0,
+      up: !marked && pid && /^\d+$/.test(f[9]) ? count(f[9]) : null,
+      recent: start < 0 ? [] : lines.slice(start + 1, end < 0 ? undefined : end).filter(Boolean),
+    };
+    // A short reply provides no evidence about the on-disk flags.
+    if (/^[01]$/.test(f[2])) result.binOk = f[2] === '1';
+    if (/^[01]$/.test(f[3])) result.enabled = f[3] === '1';
+    if (/^[01]$/.test(f[4])) result.disabled = f[4] === '1';
+    if (/^[01]$/.test(f[10])) result.verbose = Number(f[10]);
+    if (/^[01]$/.test(f[11])) result.paused = f[11] === '1';
+    if (marked) break;
+  }
+  return result;
+}
+
+let statusInFlight = false;
+async function refreshStatus(force = false, deadline = Date.now() + 5000) {
+  if (statusInFlight && !force) return; // actions can supersede an older background poll
+  statusInFlight = true;
+  const myGen = stateGeneration;
+  const mySeq = ++statusSeq;
+  let status;
+  try {
+    // Leave the retry up to one second within the caller's deadline.
+    const firstDeadline = deadline - Math.min(1000, Math.max(0, deadline - Date.now()) / 2);
+    for (const cmd of [STATUS_CMD, STATUS_FALLBACK]) {
+      const until = cmd === STATUS_CMD ? firstDeadline : deadline;
+      const raw = await beforeDeadline(runShell(cmd), until, 'Filter status timed out.').catch(() => '');
+      if (myGen !== stateGeneration || mySeq !== statusSeq) return;
+      status = parseStatusOutput(raw);
+      if (status) break;
+    }
+    if (!status) throw new Error('Could not read filter status.');
+    // A delayed snapshot can still contain a valid but outdated limit.
+    const fingers = status.fingers;
+    if (!savingLimit && limitKnown && fingers !== null && fingers !== S.fingers) {
+      const confirmed = await beforeDeadline(readSavedLimit(), deadline, 'Limit check timed out.').catch(function () { return null; });
+      if (confirmed !== fingers) status.fingers = null;
+    }
+  } catch (e) {
+    if (myGen !== stateGeneration || mySeq !== statusSeq) return;
+    noBridge = !shellExec();
+    S.error = e.message; S.loaded = true; renderHome();
+    return;
+  } finally {
+    if (mySeq === statusSeq) statusInFlight = false;
+  }
+  if (myGen !== stateGeneration || mySeq !== statusSeq) return; // a newer action/poll started while this was in flight, discard
+  noBridge = false; S.error = '';
+  const { pid, started, fingers, ...snapshot } = status;
+  if (!savingLimit && fingers !== null) { S.fingers = fingers; limitKnown = true; }
+  Object.assign(S, snapshot);
+  if (started) S.up = Math.max(0, Math.floor(Date.now() / 1000) - started);
+  S.loaded = true;
+  $('log-caption').textContent = 'The filter has started ' + S.starts + (S.starts === 1 ? ' time' : ' times') + ' since the log began. Newest events first.';
+  renderHome();
+  renderTools();
+  if (currentPage === 'logs') renderErrorBanner();
+  return pid; // PID, "virt", or empty for off. An unsuccessful poll returns undefined.
+}
+
+function diagnosis() {
+  const d = [];
+  if (S.loaded && !S.running && !S.binOk) d.push('The filter program itself is missing. Try Find & Fix.');
+  if (S.loaded && S.enabled && !S.disabled && !S.running && S.binOk) d.push('The filter should be running but stopped on its own. Check the log below, or hit Start again on Home.');
+  return d;
+}
+
+function highlight(n) {
+  const seg = $('seg');
+  seg.style.setProperty('--i', String(n - 1));
+  for (let i = 1; i <= MAX_OPTION; i++) $('btn-' + i).setAttribute('aria-checked', i === n ? 'true' : 'false');
+  $('limit-help').textContent = 'With ' + n + ', a ' + ordinal(n + 1) + ' finger counts as a ghost and touches are dropped until you lift. Most people pick 1 or 2.';
+}
+
+function renderHome() {
+  const hero = $('hero'), title = $('hero-title'), sub = $('hero-sub'), btn = $('power-btn');
+  let state, t, s, label, cls, disabled = false;
+  const n = S.fingers;
+  if (noBridge) {
+    state = 'warn'; t = 'Not connected'; s = 'This page can\u2019t reach your root manager.'; label = '\u2026'; cls = 'start'; disabled = true;
+    $('bridge-banner').hidden = false;
+  } else if (!S.loaded) {
+    state = 'loading'; t = 'Checking\u2026'; s = '\u00a0'; label = '\u2026'; cls = 'start'; disabled = true;
+  } else if (busy === 'starting') {
+    state = 'on'; t = 'Starting\u2026'; s = 'No reboot needed.'; label = 'Starting\u2026'; cls = 'start'; disabled = true;
+  } else if (busy === 'stopping') {
+    state = 'off'; t = 'Stopping\u2026'; s = '\u00a0'; label = 'Stopping\u2026'; cls = 'start'; disabled = true;
+  } else if (S.error) {
+    state = 'warn'; t = 'Couldn’t check the filter'; s = S.error; label = 'Retry'; cls = 'retry';
+  } else if (S.running) {
+    state = 'on'; t = 'Filter is on';
+    s = 'Allowing up to ' + n + ' finger' + (n > 1 ? 's' : '') + ' at once.' + (S.up !== null ? ' Running for ' + fmtDuration(S.up) + '.' : '');
+    label = 'Stop filter'; cls = 'stop';
+  } else if (S.paused) {
+    state = 'warn'; t = 'Paused for a moment'; s = 'A touch got stuck, so TouchGuard stopped for a few seconds. It restarts by itself.';
+    label = 'Stop filter'; cls = 'stop';
+  } else if (!S.binOk) {
+    state = 'warn'; t = 'Filter needs attention'; s = 'The filter program is missing. Try Find & Fix.'; label = 'Start filter'; cls = 'start';
+  } else if (S.enabled && !S.disabled) {
+    state = 'warn'; t = 'Filter stopped on its own'; s = 'Start it again, or open Logs to see why.'; label = 'Start filter'; cls = 'start';
+  } else {
+    state = 'off'; t = 'Filter is off'; s = 'Ghost touches are getting through. Turn it on to filter them.'; label = 'Start filter'; cls = 'start';
+  }
+  hero.className = 'hero is-' + state;
+  title.textContent = t; sub.textContent = s;
+  btn.textContent = label; btn.className = 'power ' + (cls === 'stop' ? 'stop' : 'start'); btn.disabled = disabled || savingLimit;
+  btn.onclick = cls === 'retry' ? function () { refreshStatus(true); } : cls === 'stop' ? stopDaemon : function () { startDaemon(); };
+
+  highlight(n);
+  for (let i = 1; i <= MAX_OPTION; i++) $('btn-' + i).disabled = savingLimit || !!busy;
+  $('field-note').hidden = !(S.loaded && !noBridge && !S.running && !busy);
+  $('st-caught').textContent = S.burst + S.stuck;
+  $('st-bursts').textContent = S.burst;
+  $('st-stuck').textContent = S.stuck;
+  renderEvents($('recent'), eventsFromLines(S.recent, ['config', 'restart']).slice(-3),
+    S.running ? 'Nothing caught yet. That\u2019s fine: it only acts when a ghost shows up.' : 'Nothing yet.', 3);
+}
+
+(function buildSeg() {
+  const seg = $('seg');
+  for (let n = 1; n <= MAX_OPTION; n++) {
+    const b = document.createElement('button');
+    b.id = 'btn-' + n; b.textContent = n; b.dataset.n = n;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+    b.setAttribute('aria-label', n + (n === 1 ? ' finger' : ' fingers'));
+    b.onclick = function () { setMaxFingers(n); };
+    seg.appendChild(b);
+  }
+})();
+
+/* ===================================================================
+   Fix TouchGuard — each poll returns a complete snapshot of this run.
+=================================================================== */
+const FIX_START = withDir([
+  'M=@M@',
+  'if [ ! -r "$M/fix-touchguard.sh" ]; then echo "Fix script is missing."',
+  'elif ! rm -f "$M/fix-progress.txt" /data/local/tmp/touchguard-fix-progress.txt "$M/fix-output.log"; then echo "Could not clear previous fix results."',
+  'else',
+  '  nohup sh "$M/fix-touchguard.sh" > "$M/fix-output.log" 2>&1 </dev/null &',
+  'fi',
+].join('\n'));
+const FIX_READ = withDir([
+  'P=@M@/fix-progress.txt; T=/data/local/tmp/touchguard-fix-progress.txt',
+  'if [ -s "$P" ] && cat "$P" 2>/dev/null; then :',
+  'elif [ ! -L "$T" ] && [ -s "$T" ] && cat "$T" 2>/dev/null; then :',
+  'else cat @M@/fix-output.log 2>/dev/null; fi',
+].join('\n'));
+
+function paintFix(raw) {
+  const rows = [], failed = [];
+  let current = '', pct = null, done = '', detail = '';
+  for (const line of raw.split(/\r?\n/)) {
+    const [tag, value, ...rest] = line.split('|');
+    if (tag === 'PCT' && /^\d+$/.test(value)) pct = Math.min(100, Number(value));
+    else if (tag === 'DONE' && /^(ready|needs-attention)$/.test(value)) done = value;
+    else if (tag === 'RESULT') {
+      done = value === 'TouchGuard is ready' ? 'ready' : 'needs-attention';
+      detail = rest.join('|');
+    } else {
+      const kind = tag === 'STEP' ? value : tag.toLowerCase();
+      const text = tag === 'STEP' ? rest.join('|') : value + ': ' + rest.join('|');
+      if (kind === 'run') { current = text; continue; }
+      if (!/^(ok|fixed|fail|info)$/.test(kind)) continue;
+      if (kind !== 'info') current = '';
+      if (kind === 'fail') failed.push(text.split(':')[0]);
+      rows.push({ kind, text });
+    }
+  }
+  if (current && !done) rows.push({ kind: 'run', text: current });
+  const steps = $('fix-steps');
+  steps.textContent = '';
+  for (const row of rows) {
+    const item = document.createElement('li'), mark = document.createElement('b');
+    item.className = row.kind;
+    mark.textContent = { ok: '✓', fixed: '✓', fail: '✗', info: '•', run: '' }[row.kind];
+    item.appendChild(mark);
+    item.appendChild(document.createTextNode((row.kind === 'fixed' ? 'Fixed — ' : '') + row.text));
+    steps.appendChild(item);
+  }
+  if (done) pct = 100;
+  const bar = $('fix-bar');
+  if (pct === null) bar.removeAttribute('value'); else bar.value = pct;
+  $('fix-percent').textContent = pct === null ? 'Working…' : pct + '%';
+  const result = $('fix-result');
+  if (done === 'ready' && !failed.length) {
+    result.textContent = 'TouchGuard is ready. The filter is running.';
+  } else if (done) {
+    result.textContent = 'TouchGuard needs attention. ' + (failed.length ? 'Failed steps: ' + failed.join(', ') : detail || 'Check the logs.');
+  } else {
+    result.textContent = current || (rows.length ? 'Checking TouchGuard…' : 'Waiting for the first check…');
+  }
+  return !!done;
+}
+
+async function runFix() {
+  const btn = $('btn-fix-run'), result = $('fix-result');
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Fixing...';
+  $('btn-fix-restart').disabled = true;
+  $('fix-progress').hidden = result.hidden = false;
+  paintFix('PCT|0');
+  const deadline = Date.now() + 90000;
+  const timeout = 'Timed out after 90 seconds. The fix may still be running. Check the logs.';
+  let last = '';
+  try {
+    const error = await beforeDeadline(runShell(FIX_START), deadline, timeout);
+    if (error.trim()) throw new Error(error.trim());
+    while (true) {
+      await delay(500);
+      if (Date.now() >= deadline) throw new Error(timeout);
+      const raw = await beforeDeadline(runShell(FIX_READ), deadline, timeout);
+      if (!raw.trim() || raw === last) continue;
+      last = raw;
+      if (paintFix(raw)) { toast(result.textContent); return; }
+    }
+  } catch (e) {
+    $('fix-progress').hidden = true;
+    const active = $('fix-steps').querySelector('.run');
+    if (active) active.remove();
+    result.textContent = e.message;
+    toast(e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Find & Fix TouchGuard';
+    $('btn-fix-restart').disabled = false;
+    refreshStatus(true);
+  }
+}
+$('btn-fix-run').onclick = runFix;
+$('btn-fix-restart').onclick = function () { showPage('tune'); startDaemon(); };
+$('btn-fix-logs').onclick = function () { showPage('logs'); };
+
+// A supervisor launched by service.sh can already be waiting to restart
+// the daemon. Match only that shell invocation, never the bridge command.
+const SUPERVISOR = '"^([^ ]*/)?sh ' + MODDIR + '/launch[.]sh$"';
+const LAUNCH = withDir([
+  'CG=""; for c in /sys/fs/cgroup/cgroup.procs /dev/cg2_bpf/cgroup.procs; do [ -w "$c" ] && CG="$c" && break; done',
+  '(',
+  '  if command -v setsid >/dev/null 2>&1; then setsid sh @M@/launch.sh >/dev/null 2>&1 </dev/null &',
+  '  else sh @M@/launch.sh >/dev/null 2>&1 </dev/null & fi',
+  '  CPID=$!; [ -n "$CG" ] && echo "$CPID" > "$CG" 2>/dev/null',
+  ')',
+].join('\n'));
+
+async function startDaemon(previous = '') {
+  if (busy || (savingLimit && !previous)) return;
+  stateGeneration++;
+  setBusy('starting');
+  const saved = previous ? 'Limit saved. ' : '';
+  try {
+    await runShell('rm -f /data/local/tmp/touchguard_disable && touch ' + MODDIR + '/enabled');
+    if (previous) await runShell('pkill -x touchguard');
+    const supervised = (await runShell('pgrep -f ' + SUPERVISOR + ' 2>/dev/null')).trim();
+    if (!supervised) await runShell(LAUNCH);
+    const started = Date.now();
+    let sawOff = false, retry = supervised && !previous;
+    while (true) {
+      await delay(Math.min(400, Math.max(0, started + 4900 - Date.now())));
+      const pid = await refreshStatus(true, started + 5000);
+      if (pid === '') sawOff = true;
+      // During shutdown the old PID or its virtual device can linger.
+      if (pid && (!previous || sawOff || (pid !== 'virt' && pid !== previous))) {
+        toast(previous ? 'Limit set to ' + S.fingers + '. Filter restarted.' : 'Filter started. No reboot needed.');
+        return;
+      }
+      const elapsed = Date.now() - started;
+      if (elapsed >= 4900) break;
+      if (retry && pid === '' && elapsed >= 2000) {
+        retry = false;
+        await runShell('pkill -f ' + SUPERVISOR + ' 2>/dev/null\n' + LAUNCH);
+      }
+    }
+    const reason = S.error ? 'Couldn’t verify the filter status.' : !S.binOk ? 'Filter program missing.' :
+      previous ? 'Couldn’t verify the filter restart.' : 'Filter did not start.';
+    toast(saved + reason + ' Try Find & Fix.', 'err');
+  } catch (e) {
+    toast(saved + 'Couldn’t start the filter: ' + e.message, 'err');
+  } finally {
+    setBusy(null);
+  }
+  // Success returns inside the loop. Finish the failure refresh before a limit change ends.
+  await refreshStatus(true);
+}
+
+async function stopDaemon() {
+  stateGeneration++;
+  setBusy('stopping');
+  try {
+    await runShell('touch /data/local/tmp/touchguard_disable');
+    await runShell('pkill -x touchguard');
+    await runShell('rm -f ' + MODDIR + '/enabled');
+    await delay(900);
+    const pid = await refreshStatus(true);
+    if (pid === '') toast('Filter stopped. It won\u2019t start at the next boot either.');
+    else toast(pid ? 'The filter is still running.' : 'Couldn’t verify that the filter stopped.', 'err');
+  } catch (e) {
+    toast('Couldn\u2019t stop: ' + e.message, 'err');
+  } finally {
+    setBusy(null);
+  }
+}
+
+async function setMaxFingers(n) {
+  if (savingLimit || busy || !Number.isInteger(n) || n < 1 || n > MAX_OPTION) return;
+  if (limitKnown && S.fingers === n) return;
+  const previous = S.fingers;
+  savingLimit = true;
+  stateGeneration++;
+  S.fingers = n; renderHome();
+  try {
+    await runShell('echo ' + n + ' > ' + MODDIR + '/max_fingers.conf');
+    const actual = await readSavedLimit();
+    limitKnown = actual !== null;
+    if (actual !== n) {
+      S.fingers = actual === null ? previous : actual;
+      toast(actual === null ? 'Couldn’t verify the saved limit.' : 'Couldn’t set the limit. It is ' + actual + '.', 'err');
+      return;
+    }
+    const pid = await refreshStatus(true);
+    if (pid) await startDaemon(pid);
+    else if (pid === '') toast('Limit saved as ' + n + '. It takes effect when the filter starts.');
+    else toast('Limit saved. Couldn’t check whether the filter is running.', 'err');
+  } catch (e) {
+    S.fingers = previous;
+    toast('Couldn’t verify the limit: ' + e.message, 'err');
+  } finally {
+    stateGeneration++; // discard any poll started while the write was pending
+    savingLimit = false;
+    renderHome();
+  }
+}
+
+/* ===================================================================
+   The touch field. Dots near a finger swell like a capacitive sensor's
+   readout. Every contact drawn here is a real DOM touch that already got
+   through the filter; a blocked ghost never becomes an event at all.
+=================================================================== */
+const F = { cv: $('field-cv'), ctx: null, w: 0, h: 0, touches: {}, peak: 0, peakTimer: 0, c: {} };
+const SHIELD = (typeof Path2D === 'function') ? new Path2D('M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z') : null;
+
+function fieldColors() {
+  const cs = getComputedStyle(document.documentElement);
+  // the test area uses the same grey as the caption text above it, in every theme
+  const ink = cs.getPropertyValue('--on-surface-dim').trim() || '#b0b0b0';
+  F.c = { primary: ink, ring: ink, dot: ink, mark: ink };
+}
+function fieldResize() {
+  const r = F.cv.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  F.cv.width = Math.round(r.width * dpr); F.cv.height = Math.round(r.height * dpr);
+  F.ctx = F.cv.getContext('2d'); F.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  F.w = r.width; F.h = r.height;
+  fieldDraw();
+}
+function fieldDraw() {
+  const ctx = F.ctx; if (!ctx || !F.w) return;
+  const w = F.w, h = F.h, G = 22;
+  ctx.clearRect(0, 0, w, h);
+  if (SHIELD) {
+    const s = Math.min(w, h) * 0.52 / 24;
+    ctx.save(); ctx.translate(w / 2 - 12 * s, h / 2 - 11 * s); ctx.scale(s, s);
+    ctx.lineWidth = 0.55; ctx.globalAlpha = 0.25; ctx.strokeStyle = F.c.mark; ctx.lineJoin = 'round'; ctx.stroke(SHIELD); ctx.restore();
+  }
+  const ids = Object.keys(F.touches), pts = ids.map(function (k) { return F.touches[k]; });
+  const cols = Math.floor(w / G), rows = Math.floor(h / G);
+  const ox = (w - (cols - 1) * G) / 2, oy = (h - (rows - 1) * G) / 2;
+  const two = 2 * 50 * 50;
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      const x = ox + i * G, y = oy + j * G;
+      let f = 0;
+      for (let k = 0; k < pts.length; k++) { const dx = x - pts[k].x, dy = y - pts[k].y; f += Math.exp(-(dx * dx + dy * dy) / two); }
+      if (f > 1) f = 1;
+      ctx.beginPath();
+      if (f > 0.03) { ctx.globalAlpha = 0.28 + 0.72 * f; ctx.fillStyle = F.c.primary; ctx.arc(x, y, 1.6 + 3.6 * f, 0, 6.2832); }
+      else          { ctx.globalAlpha = 0.2; ctx.fillStyle = F.c.dot; ctx.arc(x, y, 1.5, 0, 6.2832); }
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  for (let k = 0; k < pts.length; k++) {   // the real-touch glyph from the logo: solid core inside a ring
+    ctx.beginPath(); ctx.arc(pts[k].x, pts[k].y, 27, 0, 6.2832); ctx.lineWidth = 2.5; ctx.strokeStyle = F.c.ring; ctx.globalAlpha = 0.65; ctx.stroke();
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(pts[k].x, pts[k].y, 11, 0, 6.2832); ctx.fillStyle = F.c.primary; ctx.fill();
+  }
+}
+function fieldSet(map) {
+  F.touches = map;
+  const n = Object.keys(map).length;
+  $('field').classList.toggle('has-touch', n > 0 || F.peak > 0);
+  $('fd-now').textContent = n;
+  if (n > F.peak) F.peak = n;
+  $('fd-peak').textContent = F.peak;
+  clearTimeout(F.peakTimer);
+  if (n === 0) F.peakTimer = setTimeout(function () { F.peak = 0; $('fd-peak').textContent = 0; $('field').classList.remove('has-touch'); }, 3500);
+  fieldDraw();
+}
+function touchMap(list) {
+  const r = F.cv.getBoundingClientRect(), m = {};
+  for (let i = 0; i < list.length; i++) m[list[i].identifier] = { x: list[i].clientX - r.left, y: list[i].clientY - r.top };
+  return m;
+}
+['touchstart', 'touchmove'].forEach(function (ev) {
+  F.cv.addEventListener(ev, function (e) { e.preventDefault(); fieldSet(touchMap(e.targetTouches)); }, { passive: false });
+});
+['touchend', 'touchcancel'].forEach(function (ev) {
+  F.cv.addEventListener(ev, function (e) { fieldSet(touchMap(e.targetTouches)); });
+});
+// A mouse (desktop preview) gets the same treatment; real touches arrive through the touch events above.
+let mouseDown = false;
+F.cv.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; mouseDown = true; const r = F.cv.getBoundingClientRect(); fieldSet({ m: { x: e.clientX - r.left, y: e.clientY - r.top } }); });
+F.cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' || !mouseDown) return; const r = F.cv.getBoundingClientRect(); fieldSet({ m: { x: e.clientX - r.left, y: e.clientY - r.top } }); });
+window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && mouseDown) { mouseDown = false; fieldSet({}); } });
+if (window.ResizeObserver) new ResizeObserver(fieldResize).observe($('field')); else window.addEventListener('resize', fieldResize);
+
+/* ===================================================================
+   Logs
+=================================================================== */
+let logFilter = 'all', showRaw = false, _lastLog = null, lastLogLines = [];
+
+function renderErrorBanner() {
+  const d = diagnosis(), b = $('error-banner');
+  if (!d.length) { b.hidden = true; return; }
+  b.textContent = d.join(' '); b.hidden = false;
+}
+
+function renderLog() {
+  const lines = lastLogLines;
+  const fb = { all: 'Nothing logged yet.', caught: 'No ghosts caught yet.', problems: 'No problems logged.' };
+  let evs = eventsFromLines(lines);
+  if (logFilter === 'caught')   evs = evs.filter(function (e) { return e.tone === 'caught'; });
+  if (logFilter === 'problems') evs = evs.filter(function (e) { return e.tone === 'err' || e.tone === 'warn'; });
+  renderEvents($('feed'), evs, fb[logFilter], 100);
+  const raw = $('raw'); raw.innerHTML = '';
+  lines.slice(-150).forEach(function (line) {
+    const d = document.createElement('div');
+    if (/^\[v\]/.test(line)) d.className = 'r-v';
+    else if (/error|failed|cannot/i.test(line)) d.className = 'r-err';
+    else if (/blocking until|stale after|forcing clear|hiding it/i.test(line)) d.className = 'r-warn';
+    d.textContent = line; raw.appendChild(d);
+  });
+  if (!lines.length) raw.innerHTML = '<div class="r-v">no log entries yet</div>';
+  raw.scrollTop = raw.scrollHeight;
+  $('feed').hidden = showRaw; raw.hidden = !showRaw;
+}
+
+async function refreshLog() {
+  let out;
+  try { out = await runShell(withDir(': tg-log; tail -n 400 @M@/touchguard.log 2>/dev/null')); }
+  catch (e) { $('feed').innerHTML = '<li class="feed-empty">Log unavailable: ' + e.message.replace(/</g, '&lt;') + '</li>'; _lastLog = null; return; }
+  if (out === _lastLog) return;
+  _lastLog = out;
+  lastLogLines = out.split('\n').filter(function (l) { return l.trim().length > 0; });
+  renderLog();
+}
+
+[['chip-all', 'all'], ['chip-caught', 'caught'], ['chip-problems', 'problems']].forEach(function (p) {
+  $(p[0]).onclick = function () {
+    logFilter = p[1];
+    ['all', 'caught', 'problems'].forEach(function (k) { $('chip-' + k).setAttribute('aria-pressed', k === logFilter ? 'true' : 'false'); });
+    renderLog();
+  };
+});
+$('raw-switch').onclick = function () {
+  showRaw = !showRaw; $('raw-switch').setAttribute('aria-checked', showRaw ? 'true' : 'false'); renderLog();
+};
+
+confirmTap($('btn-clear'), 'Tap again to clear', async function () {
+  try {
+    await runShell(': > ' + MODDIR + '/touchguard.log; for f in /data/local/tmp/h1nchek.log /data/local/tmp/h1nchekd.log; do : > $f; done'); document.dispatchEvent(new Event('sw-logs'));
+    _lastLog = null; await refreshLog(); await refreshStatus();
+    toast('Log cleared. The counters start from zero.');
+  } catch (e) { toast('Couldn\u2019t clear: ' + e.message, 'err'); }
+});
+
+$('btn-save').onclick = async function () {
+  try {
+    const ts = (await runShell('date +%Y%m%d-%H%M%S')).trim();
+    await runShell('cat ' + MODDIR + '/touchguard.log /data/local/tmp/h1nchek.log /data/local/tmp/h1nchekd.log > /sdcard/Download/touchguard-log-' + ts + '.txt 2>/dev/null; true');
+    toast('Saved to Download/touchguard-log-' + ts + '.txt');
+  } catch (e) { toast('Couldn\u2019t save: ' + e.message, 'err'); }
+};
+
+/* ---- support report: one paste for the discussion group ---- */
+const REPORT_CMD = withDir([
+  ': tg-report',
+  'M=@M@',
+  'echo "device: $(getprop ro.product.manufacturer) $(getprop ro.product.model), Android $(getprop ro.build.version.release) (SDK $(getprop ro.build.version.sdk)), kernel $(uname -r)"',
+  'echo "touch panel: $(grep TS_NAME $M/touchguard.conf 2>/dev/null | head -n 1 | cut -d= -f2 | tr -d \'"\')"',
+  'echo "@@"',
+  'for f in max_fingers stale_ms stale_px stale_pause_s top_zone_pct top_zone_stale_ms max_block_ms wake_grace_ms verbose_log; do printf \'%s=%s \' $f "$(cat $M/$f.conf 2>/dev/null)"; done; echo',
+  'echo "@@"',
+  'grep -v -F \'[v] \' $M/touchguard.log 2>/dev/null | tail -n 60',
+].join('\n'));
+
+let versionText = '';
+async function buildReport() {
+  let sys = '';
+  try { sys = await runShell(REPORT_CMD); } catch (e) { sys = 'device: could not read (' + e.message + ')\n@@\n\n@@\n'; }
+  const p = sys.split(/\n@@\n?/);
+  return [
+    'TouchGuard report',
+    'module: ' + (versionText || 'unknown'),
+    'state: ' + (S.running ? 'running' + (S.up !== null ? ' for ' + fmtDuration(S.up).replace(/\u00a0/g, ' ') : '') : 'stopped') + ', limit ' + S.fingers + ' finger' + (S.fingers > 1 ? 's' : ''),
+    'caught: ' + (S.burst + S.stuck) + ' (bursts ' + S.burst + ', stuck ' + S.stuck + '), failsafe releases ' + S.failsafe + ', starts ' + S.starts,
+    (p[0] || '').trim(),
+    'settings: ' + (p[1] || '').trim(),
+    '---- log, last 60 lines, verbose lines left out ----',
+    (p[2] || '').trim() || '(empty)',
+  ].join('\n');
+}
+$('btn-report').onclick = async function () {
+  let text = await buildReport();
+  try { text += '\n---- Spacewar-Tuner ----\n' + await runShell('tail -n 40 /data/local/tmp/h1nchek.log /data/local/tmp/h1nchekd.log 2>/dev/null; true'); } catch (e) {}
+  if (await copyText(text)) { toast('Report copied. Paste it in the discussion group.'); return; }
+  try {
+    const ts = (await runShell('date +%Y%m%d-%H%M%S')).trim();
+    const b64 = btoa(unescape(encodeURIComponent(text)));
+    await runShell("echo '" + b64 + "' | base64 -d > /sdcard/Download/touchguard-report-" + ts + '.txt');
+    toast('Couldn\u2019t copy, so it\u2019s saved as Download/touchguard-report-' + ts + '.txt');
+  } catch (e) { toast('Couldn\u2019t copy or save the report: ' + e.message, 'err'); }
+};
+
+/* ---- tools ---- */
+function renderTools() { $('sw-verbose').setAttribute('aria-checked', S.verbose === 1 ? 'true' : 'false'); }
+$('sw-verbose').onclick = async function () {
+  const next = S.verbose === 1 ? 0 : 1;
+  stateGeneration++;
+  S.verbose = next; renderTools();
+  try {
+    await runShell('echo ' + next + ' > ' + MODDIR + '/verbose_log.conf && pkill -x touchguard');
+    toast('Verbose logging ' + (next ? 'on' : 'off') + '. Restarting the filter.');
+    setTimeout(refreshStatus, 1800);
+  } catch (e) { S.verbose = next ? 0 : 1; renderTools(); toast('Couldn\u2019t change it: ' + e.message, 'err'); }
+};
+$('btn-restart').onclick = async function () {
+  stateGeneration++;
+  try { await runShell('pkill -x touchguard'); toast('Restarting the filter.'); setTimeout(refreshStatus, 1800); }
+  catch (e) { toast('Couldn\u2019t restart: ' + e.message, 'err'); }
+};
+confirmTap($('btn-refresh-touch'), 'Tap again, screen will blink', async function () {
+  try {
+    toast('Turning the screen off and on\u2026');
+    await runShell('input keyevent 223; sleep 1; input keyevent 224');
+  } catch (e) { toast('Couldn\u2019t refresh touch: ' + e.message, 'err'); }
+});
+
+/* ===================================================================
+   Tune. Every value is clamped by the daemon itself (out-of-range falls
+   back to its default), so nothing here can brick the filter. Sliders
+   snap to sensible steps; a hand-edited value outside the steps is
+   added as its own step rather than silently rounded away.
+=================================================================== */
+const TUNE_ITEMS = [
+  { key: 'stale_ms', file: 'stale_ms.conf', group: 'stuck', def: 30000, range: [500, 120000], title: 'Stuck-touch timeout',
+    steps: [2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000, 45000, 60000, 90000, 120000], fmt: fmtMs,
+    help: 'A finger that stays perfectly still this long is treated as a stuck ghost and hidden. Long presses and holds end at the same point, so keep it generous. What happens next is set below.' },
+  { key: 'stale_px', file: 'stale_px.conf', group: 'stuck', def: 15, range: [0, 500], title: 'Still-finger tolerance',
+    steps: [0, 5, 10, 15, 25, 40, 60, 100], fmt: function (v) { return String(v); },
+    help: 'How far a held finger can drift and still count as not moving. Measured in touch-panel units, not screen pixels.' },
+  { key: 'stale_pause_s', file: 'stale_pause_s.conf', group: 'stuck', def: 3, range: [0, 30], title: 'Pause when a touch is stuck',
+    steps: [0, 1, 2, 3, 5, 8, 10, 15, 30], fmt: function (v) { return v ? v + ' s' : 'Off'; },
+    help: 'When a touch stays stuck for the time above, TouchGuard itself stops for this long and then starts again by itself. The touch panel is never reset. Off just hides the stuck touch.' },
+  { key: 'top_zone_pct', file: 'top_zone_pct.conf', group: 'top', def: 15, range: [0, 100], title: 'Top strip size',
+    steps: [0, 5, 10, 15, 20, 25, 30, 40], fmt: function (v) { return v ? v + '% of the height' : 'Off'; },
+    help: 'The notification-bar area. Ghosts like it, so it gets its own shorter timeout. Zero turns that off.' },
+  { key: 'top_zone_stale_ms', file: 'top_zone_stale_ms.conf', group: 'top', def: 1500, range: [200, 60000], title: 'Top strip timeout',
+    steps: [500, 1000, 1500, 2000, 3000, 5000, 10000], fmt: fmtMs,
+    help: 'How long a still finger inside the top strip survives before it is hidden. The same pause setting applies.' },
+  { key: 'max_block_ms', file: 'max_block_ms.conf', group: 'safety', def: 4000, range: [500, 30000], title: 'Longest block',
+    steps: [1000, 2000, 3000, 4000, 6000, 8000, 12000, 20000], fmt: fmtMs,
+    help: 'If a burst keeps going this long, the filter lets go instead of blocking forever.' },
+  { key: 'wake_grace_ms', file: 'wake_grace_ms.conf', group: 'safety', def: 6000, range: [500, 60000], title: 'Wake check',
+    steps: [2000, 4000, 6000, 8000, 12000, 20000], fmt: fmtMs,
+    help: 'After the screen turns on, if no touch data shows up in this time, the filter restarts itself to resync with the touch driver.' },
+];
+const TUNE_GROUPS = [
+  { id: 'stuck', title: 'Stuck touches' }, { id: 'top', title: 'Top of the screen' }, { id: 'safety', title: 'Safety nets' },
+];
+const tune = { loaded: {}, current: {}, steps: {}, built: false };
+
+function tuneDirty() { return TUNE_ITEMS.some(function (it) { return tune.current[it.key] !== tune.loaded[it.key]; }); }
+function stepsFor(it, v) {
+  const s = it.steps.slice();
+  if (s.indexOf(v) === -1) { s.push(v); s.sort(function (a, b) { return a - b; }); }
+  return s;
+}
+function paintSetting(it) {
+  const row = document.querySelector('.setting[data-key="' + it.key + '"]'); if (!row) return;
+  const steps = tune.steps[it.key], idx = steps.indexOf(tune.current[it.key]);
+  const input = row.querySelector('input');
+  input.value = idx; input.style.setProperty('--pct', (steps.length > 1 ? (idx / (steps.length - 1)) * 100 : 0) + '%');
+  row.querySelector('.setting-val').textContent = it.fmt(tune.current[it.key]);
+  row.classList.toggle('dirty', tune.current[it.key] !== tune.loaded[it.key]);
+}
+function tuneButtons() {
+  const dirty = tuneDirty();
+  $('btn-tune-apply').disabled = !dirty;
+  const atDefaults = TUNE_ITEMS.every(function (it) { return tune.current[it.key] === it.def; });
+  $('btn-tune-reset').disabled = atDefaults;
+}
+function buildTune() {
+  const wrap = $('tune-groups'); wrap.innerHTML = '';
+  TUNE_GROUPS.forEach(function (g) {
+    const box = document.createElement('div'); box.className = 'surface group';
+    const gt = document.createElement('div'); gt.className = 'group-title'; gt.textContent = g.title; box.appendChild(gt);
+    TUNE_ITEMS.filter(function (it) { return it.group === g.id; }).forEach(function (it) {
+      tune.steps[it.key] = stepsFor(it, tune.current[it.key]);
+      const row = document.createElement('div'); row.className = 'setting'; row.dataset.key = it.key;
+      row.innerHTML = '<div class="setting-head"><span class="setting-name"></span><span class="setting-val"></span></div>' +
+        '<input type="range" min="0" step="1" aria-label="' + it.title + '"><div class="setting-help"></div>';
+      row.querySelector('.setting-name').textContent = it.title;
+      row.querySelector('.setting-help').textContent = it.help;
+      const input = row.querySelector('input');
+      input.max = tune.steps[it.key].length - 1;
+      input.addEventListener('input', function () {
+        tune.current[it.key] = tune.steps[it.key][toNum(input.value)];
+        paintSetting(it); tuneButtons();
+      });
+      box.appendChild(row);
+    });
+    wrap.appendChild(box);
+  });
+  TUNE_ITEMS.forEach(paintSetting); tuneButtons(); tune.built = true;
+}
+function inRange(it, v) { return v >= it.range[0] && v <= it.range[1]; }
+
+async function loadTune() {
+  if (tune.built && tuneDirty()) return; // never clobber unsaved edits when switching tabs
+  let raw = '';
+  try {
+    raw = await runShell(withDir(': tg-tune; M=@M@; echo "' +
+      TUNE_ITEMS.map(function (it) { return '$(cat $M/' + it.file + ' 2>/dev/null)'; }).join('|') + '"; echo "@@"; grep "touchguard active on" $M/touchguard.log 2>/dev/null | tail -n 1'));
+  } catch (e) { /* fall back to defaults below */ }
+  const parts = raw.trim().split(/\n@@\n?/), vals = (parts[0] || '').split('|');
+  TUNE_ITEMS.forEach(function (it, i) {
+    const v = parseInt(vals[i], 10);
+    // mirror the daemon: a missing or out-of-range value means it is running on the default
+    tune.loaded[it.key] = (!isNaN(v) && inRange(it, v)) ? v : it.def;
+    tune.current[it.key] = tune.loaded[it.key];
+  });
+  buildTune();
+  showRunning((parts[1] || '').trim());
+}
+function showRunning(line) {
+  const el = $('tune-running');
+  const m = line.match(/max (\d+) finger.*stale timeout (\d+)ms\/(\d+)px, top-zone timeout (\d+)ms \(top (\d+)%\), block failsafe (\d+)ms/);
+  if (!m) { el.textContent = S.running ? '\u00a0' : 'The filter isn\u2019t running, so changes take effect when you start it.'; return; }
+  const pm = line.match(/stuck-touch pause (\S+)/);
+  el.textContent = 'The running filter loaded: ' + m[1] + ' finger limit, stuck after ' + fmtMs(+m[2]) + ', top strip ' + m[5] + '% with ' + fmtMs(+m[4]) + ', block limit ' + fmtMs(+m[6]) +
+    (pm ? ', pause ' + (pm[1] === 'off' ? 'off' : pm[1].replace(/s$/, ' s')) : '') + '.';
+}
+$('btn-tune-reset').onclick = function () {
+  TUNE_ITEMS.forEach(function (it) { tune.current[it.key] = it.def; tune.steps[it.key] = stepsFor(it, it.def); });
+  buildTune();
+};
+$('btn-tune-apply').onclick = async function () {
+  const changes = TUNE_ITEMS.filter(function (it) { return tune.current[it.key] !== tune.loaded[it.key]; });
+  if (!changes.length) return;
+  stateGeneration++;
+  const writes = changes.map(function (it) { return 'echo ' + tune.current[it.key] + ' > ' + MODDIR + '/' + it.file; }).join(' && ');
+  try {
+    await runShell(writes + '; pkill -x touchguard');
+    changes.forEach(function (it) { tune.loaded[it.key] = tune.current[it.key]; });
+    TUNE_ITEMS.forEach(paintSetting); tuneButtons();
+    toast(S.running ? 'Saved. The filter is restarting with your settings.' : 'Saved. It takes effect when you start the filter.');
+    setTimeout(async function () {
+      try {
+        const line = await runShell(withDir('grep "touchguard active on" @M@/touchguard.log 2>/dev/null | tail -n 1'));
+        showRunning(line.trim());
+      } catch (e) {}
+      refreshStatus();
+    }, 2600);
+  } catch (e) { toast('Couldn\u2019t save: ' + e.message, 'err'); }
+};
+
+/* ===================================================================
+   Version + update check
+=================================================================== */
+let currentVersionCode = 0;
+async function refreshVersion() {
+  try {
+    const raw = await runShell('grep -E \'^(version|versionCode)=\' ' + MODDIR + '/../module.prop');
+    const vm = raw.match(/^version=(.+)$/m), vc = raw.match(/versionCode=(\d+)/);
+    if (vm) {
+      versionText = vm[1].trim() + (vc ? ' (' + vc[1] + ')' : '');
+      $('ver-chip').textContent = vm[1].trim();
+      $('version-label').textContent = 'Ghost touch filter, ' + vm[1].trim();
+    }
+    if (vc) currentVersionCode = parseInt(vc[1], 10);
+  } catch (e) { /* leave the static fallback already in the HTML */ }
+}
+
+// Reads the same updateJson the root manager already checks; this just shows it in-app too.
+// "View update" opens the zip link through Android's own download flow. It does not fetch
+// and flash anything itself.
+const UPDATE_JSON_URL = 'https://raw.githubusercontent.com/shivrajtode/TouchGuard/main/update.json';
+async function checkForUpdate() {
+  let raw;
+  try {
+    // Hard timeouts: a stuck network call must never be able to jam the shell channel,
+    // since everything else the page needs goes through that same channel.
+    raw = await runShell('curl --connect-timeout 3 --max-time 5 -fsSL "' + UPDATE_JSON_URL + '" 2>/dev/null || wget --timeout=5 -qO- "' + UPDATE_JSON_URL + '" 2>/dev/null');
+  } catch (e) { return; }
+  if (!raw || !raw.trim()) return;
+  let manifest;
+  try { manifest = JSON.parse(raw); } catch (e) { return; }
+  if (!manifest.versionCode || manifest.versionCode <= currentVersionCode) return;
+  let dismissed = 0;
+  try { dismissed = parseInt((await runShell('cat ' + MODDIR + '/update_dismissed.conf 2>/dev/null')).trim(), 10) || 0; } catch (e) {}
+  if (manifest.versionCode <= dismissed) return;
+  $('ub-title').textContent = 'Update available: ' + (manifest.version || '');
+  $('ub-summary').textContent = manifest.summary || 'A new version is ready.';
+  $('update-banner').hidden = false;
+  $('ub-update-btn').onclick = function () { runShell('am start -a android.intent.action.VIEW -d "' + manifest.zipUrl + '"').catch(function () {}); };
+  $('ub-close').onclick = async function () {
+    $('update-banner').hidden = true;
+    try { await runShell('echo ' + manifest.versionCode + ' > ' + MODDIR + '/update_dismissed.conf'); } catch (e) {}
+  };
+}
+
+/* ===================================================================
+   Polling. Nothing polls while the page is hidden, the log only
+   refreshes while the Logs tab is showing, and status slows down when
+   Home isn't on screen. Every poll is a root shell spawn, so idle
+   pages should cost nothing.
+=================================================================== */
+function statusLoop() {
+  const delay = busy ? 1500 : (currentPage === 'tune' ? 5000 : 15000);
+  setTimeout(async function () {
+    if (!document.hidden) { try { await refreshStatus(); } catch (e) {} }
+    statusLoop();
+  }, delay);
+}
+function logLoop() {
+  setTimeout(async function () {
+    if (!document.hidden && currentPage === 'logs') { try { await refreshLog(); } catch (e) {} }
+    logLoop();
+  }, 2500);
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) return;
+  refreshStatus(); if (currentPage === 'logs') refreshLog();
+});
+
+/* ===================================================================
+   Boot
+=================================================================== */
+fieldColors();
+fieldResize();
+renderHome();
+loadTheme(); loadFx();
+refreshStatus();
+refreshVersion();
+statusLoop(); logLoop();
+setTimeout(function () { if (!shellExec() && !S.loaded) { noBridge = true; S.loaded = true; renderHome(); } }, 5000);
+// The update check waits until the real UI is up and settled: it's a background
+// nice-to-have and must never compete with the first load for the shell channel.
+setTimeout(function () { refreshVersion(); }, 4000);
+
+})();
+</script>
+<script>
+(function () {
+
 const STRINGS = {
   en: {
     profile:"Profile", preset:"Preset", cpu_section:"CPU / Memory / Render",
@@ -475,57 +2527,24 @@ const STRINGS = {
     log_saving:"saving...", log_applying:"applying...", log_applied:"applied",
     log_reset:"reset to defaults", log_killing:"killing mediaserver...",
     log_clearing:"clearing ram...", log_err:"error"
-  },
-  ru: {
-    profile:"Профиль", preset:"Пресет", cpu_section:"CPU / Память / Рендер",
-    cpu_gov:"CPU Governor", cpu_gov_hint:"Не трогать если управляет другой модуль",
-    governor:"Governor", zram_wb:"ZRAM Writeback", zram_wb_hint:"Сброс простаивающих страниц ZRAM во flash (нужна поддержка ядра)",
-    heap:"Heap Growth Limit", heap_hint:"Поднять лимит dalvik heap до 256MB",
-    gpu_renderer:"GPU Renderer", thermal:"Тепловой режим", thermal_hint:"Требует /sys/class/thermal/thermal_message/sconfig",
-    touch_section:"Сенсор", touch_auto:"Авто игровой режим", touch_auto_hint:"Включать для приложений из списка. Нажмите «Применить»", game_pkg:"Имя пакета", game_add_label:"Добавить или изменить", add:"Добавить", manage_touch:"Управление сенсором", manage_touch_hint:"Нужны узлы nothing_touch в ядре",
-    touch_game:"Игровой режим", touch_game_hint:"Настройки ниже действуют при включённом режиме",
-    touch_sens:"Чувствительность", touch_tol:"Допуск касания", touch_edge:"Фильтр краёв",
-    touch_palm:"Датчик ладони", touch_palm_hint:"Передаёт состояние ладони в userspace", touch_status:"Статус сенсора", log_touch:"читаю статус сенсора...",
-    thermal_default:"По умолчанию", thermal_perf:"Производительность", thermal_battery:"Экономия батареи",
-    anim_section:"Анимации / Doze", manage_anim:"Управлять анимациями",
-    anim_scale:"Скорость анимаций", anim_off:"Выкл",
-    manage_doze:"Управлять Doze", app_standby:"App Standby",
-    agg_doze:"Aggressive Doze", agg_doze_hint:"Короче тайминги ухода в idle",
-    adapt_battery:"Adaptive Battery",
-    
-    privacy_section:"Приватность", hide_oem:"Скрыть OEM Unlock", hide_oem_hint:"Android 16+. Удаляется после каждой загрузки. Отключение — после перезагрузки", debug_props:"Отключить debug props",
-    debug_props_hint:"ro.debuggable=0 — риск бутлупа на некоторых прошивках",
-    usage_stats:"Usage Stats",
-    actions_section:"Действия", kill_ms:"Kill Mediaserver", clear_ram:"Очистить RAM",
-    run:"Выполнить", reload:"Обновить", reset:"Сброс", apply:"Применить",
-    log_reading:"чтение конфига...", log_loaded:"загружено",
-    log_saving:"сохраняю...", log_applying:"применяю...", log_applied:"применено",
-    log_reset:"сброс к дефолтам", log_killing:"завершаю mediaserver...",
-    log_clearing:"очистка RAM...", log_err:"ошибка"
   }
 };
 
-let lang = localStorage.getItem("lang") || "en";
 
-function t(key) { return STRINGS[lang][key] || key; }
+
+function t(key) { return STRINGS.en[key] || key; }
 
 function applyLang() {
   document.querySelectorAll("[data-t]").forEach(el => {
     const key = el.getAttribute("data-t");
-    if (STRINGS[lang][key]) el.textContent = STRINGS[lang][key];
+    if (STRINGS.en[key]) el.textContent = STRINGS.en[key];
   });
   document.querySelectorAll("[data-t-btn]").forEach(el => {
     const key = el.getAttribute("data-t-btn");
-    if (STRINGS[lang][key]) el.textContent = STRINGS[lang][key];
+    if (STRINGS.en[key]) el.textContent = STRINGS.en[key];
   });
-  document.getElementById("btnLang").textContent = lang === "en" ? "EN" : "RU";
 }
 
-document.getElementById("btnLang").onclick = () => {
-  lang = lang === "en" ? "ru" : "en";
-  localStorage.setItem("lang", lang);
-  applyLang();
-};
 
 function detectModdir() {
   return runShell(
@@ -555,6 +2574,7 @@ function runShell(cmd) {
   });
 }
 
+function t_loaded() { return t("log_loaded"); }
 function log(msg, cls) {
   const el = document.getElementById("log");
   const t = new Date().toTimeString().slice(0, 8);
@@ -562,6 +2582,7 @@ function log(msg, cls) {
   if (cls) d.className = cls;
   d.textContent = "[" + t + "] " + msg;
   el.prepend(d);
+  if (cls && msg !== t_loaded() && window.swToast) window.swToast(msg, cls);
   if (el.children.length > 20) el.removeChild(el.lastChild);
 }
 
@@ -770,6 +2791,12 @@ function loadPackages() {
 
 syncRows();
 detectModdir().then(d => { MODDIR = d; applyLang(); loadConfig(); loadGames(); loadPackages(); });
+
+const loadFileLogs = () => runShell("tail -n 80 /data/local/tmp/h1nchek.log /data/local/tmp/h1nchekd.log 2>/dev/null; true")
+  .then(o => g("sw-file-log").textContent = o.trim() || "Nothing logged yet. Press Apply on Home.")
+  .catch(e => g("sw-file-log").textContent = "Log unavailable: " + e);
+document.addEventListener("sw-logs", loadFileLogs);
+})();
 </script>
 </body>
 </html>
