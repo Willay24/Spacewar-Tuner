@@ -62,7 +62,14 @@ cpu_target() { # file percent
   for d in "$R"$CPUFREQ/policy*; do
     d=${d#"$R"}
     v=$(freq_at "$d" "$2") || continue
-    [ "$(cat "$R$d/$1" 2>/dev/null)" = "$v" ] || set_node mode "$d/$1" "$v"
+    cur=$(cat "$R$d/$1" 2>/dev/null)
+    if [ "$1" = scaling_max_freq ] && [ -f "$VOL/thermal_cap" ]; then
+      s=$VOL/mode/$(slot "$d/$1")
+      [ -f "$s" ] || { mkdir -p "$VOL/mode"; printf '%s\n%s\n' "$d/$1" "$(cat "$R$d/cpuinfo_max_freq")" > "$s"; }
+      # already capped lower than this mode asks for
+      [ "${cur:-0}" -le "$v" ] && continue
+    fi
+    [ "$cur" = "$v" ] || set_node mode "$d/$1" "$v"
   done
 }
 
@@ -75,7 +82,7 @@ enforce() {
 }
 
 touch_apply() { # game_mode(0/1), force(0/1)
-  [ "$MANAGE_TOUCH" = 1 ] && [ -w "$NT/game_mode" ] || return
+  [ "$MANAGE_TOUCH" = 1 ] && nt_linked || return
   s=$(clamp "$SENS" 0 4 "$(clamp "$TOUCH_SENSITIVITY" 0 4 2)")
   t=$(clamp "$TOL" 0 4 "$(clamp "$TOUCH_TOLERANCE" 0 4 2)")
   e=$(clamp "$EDGE" 0 3 "$(clamp "$TOUCH_EDGE_FILTER" 0 3 0)")
@@ -91,7 +98,7 @@ touch_apply() { # game_mode(0/1), force(0/1)
 
 leave() {
   restore_nodes mode
-  [ -w "$NT/game_mode" ] && clamp "$TOUCH_GAME_MODE" 0 1 0 > "$NT/game_mode"
+  nt_linked && clamp "$TOUCH_GAME_MODE" 0 1 0 > "$NT/game_mode"
   rm -f "$PIDFILE" "$VOL/mode_now" "$VOL/hot" "$VOL/was_off"
 }
 

@@ -21,6 +21,22 @@ case "$1" in
     AFTER=$("$BB" free -m 2>/dev/null | "$BB" awk '/Mem:/{print $3}' 2>/dev/null)
     echo "before=${BEFORE}MB after=${AFTER}MB"
     ;;
+  ntscan|ntstate|palmstart|palmstop)
+    MODDIR=$(dirname "$(readlink -f "$0")"); . "$MODDIR/lib.sh"
+    case $1 in
+      ntscan)
+        for n in touch_mode game_mode palm_sensor; do
+          [ -w "$NT_DIR/$n" ] && echo "found $n" || echo "MISSING $n"
+        done
+        if [ -z "$(nt_missing)" ]; then uname -r > "$MODDIR/nt_scan"; echo LINKED
+        else rm -f "$MODDIR/nt_scan"; echo "LOCKED: $(nt_missing)"; fi ;;
+      ntstate) nt_linked && echo LINKED ;;
+      palmstart) nt_linked && echo 1 > "$NT_DIR/palm_sensor" && echo OK ;;
+      palmstop)
+        load_config
+        nt_linked && { [ "$MANAGE_TOUCH$TOUCH_PALM" = 11 ] || echo 0 > "$NT_DIR/palm_sensor"; } ;;
+    esac
+    ;;
   touchinfo)
     NT=/sys/class/ntouch/ntouch_dev
     if [ -d "$NT" ]; then
@@ -29,6 +45,17 @@ case "$1" in
     else
       echo "nothing_touch nodes not found"
     fi
+    ;;
+  thermalstate)
+    . "$MODDIR/lib.sh"
+    t=$(cat /sys/class/power_supply/battery/temp 2>/dev/null)
+    [ -w "$TM/cpu_limits" ] && out="nt_thermal ready" || out="nt_thermal not found"
+    [ -n "$t" ] && out="$out · battery $((t / 10))°C"
+    f=""
+    for d in "$CPUDIR"/policy*; do
+      v=$(cat "$d/scaling_max_freq" 2>/dev/null) && f="$f${f:+ / }$((v / 1000))"
+    done
+    echo "$out${f:+ · max $f MHz}"
     ;;
   modeinfo)
     echo "mode=$(cat /dev/h1nchek_state/mode_now 2>/dev/null || echo 'watcher off')"

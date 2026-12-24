@@ -16,8 +16,10 @@ trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 if [ "$1" = restore ]; then
   pid=$(cat "$R/dev/h1nchek_daemon.pid" 2>/dev/null)
   [ -n "$pid" ] && grep -q h1nchekd.sh "/proc/$pid/cmdline" 2>/dev/null && kill "$pid" && sleep 1
+  [ -f "$VOL/palm_on" ] && { echo 0 > "$R/sys/class/ntouch/ntouch_dev/palm_sensor"; rm -f "$VOL/palm_on"; } 2>/dev/null
   restore_nodes mode
   for g in cpu thermal touch; do restore_nodes $g; done
+  [ -f "$VOL/thermal_cap" ] && thermal_cap 100
   for g in anim doze usage; do restore_settings $g; done
   restore_props gpu; restore_props debug
   say "restored"

@@ -57,20 +57,36 @@ f_debug() {
 
 f_thermal() {
   case $THERMAL_MODE in
-    1|2) set_node thermal /sys/class/thermal/thermal_message/sconfig "$THERMAL_MODE" ;;
+    2) cap=70 ;;
+    3) cap=85 ;;
+    *) cap=100 ;;
+  esac
+  case $THERMAL_MODE in
+    1|2|3) set_node thermal /sys/class/thermal/thermal_message/sconfig "$THERMAL_MODE" ;;
     *) restore_nodes thermal ;;
   esac
+  # only release a cap that was set here
+  [ "$cap" -lt 100 ] || [ -f "$VOL/thermal_cap" ] || return
+  if thermal_cap "$cap"; then OK=$((OK+1)); else skip "cpu_limits not available on this kernel"; fi
 }
 
 f_touch() {
   NT=/sys/class/ntouch/ntouch_dev
-  if [ "$MANAGE_TOUCH" != 1 ]; then restore_nodes touch; return; fi
-  [ -w "$R$NT/touch_mode" ] || { skip "nothing_touch nodes not found"; return; }
+  # palm_sensor reads the sensor state, not the switch: write only, never read back
+  if [ "$MANAGE_TOUCH" != 1 ] || ! nt_linked; then
+    [ -f "$VOL/palm_on" ] && { echo 0 > "$R$NT/palm_sensor"; rm -f "$VOL/palm_on"; } 2>/dev/null
+    restore_nodes touch
+    [ "$MANAGE_TOUCH" = 1 ] && skip "Nothing Touch locked: run Scan (missing: $(nt_missing))"
+    return
+  fi
   # touch_mode reads back a table, so it can't use set_node
   { echo "2 $(clamp "$TOUCH_SENSITIVITY" 0 4 2)" > "$R$NT/touch_mode"
     echo "3 $(clamp "$TOUCH_TOLERANCE" 0 4 2)" > "$R$NT/touch_mode"
     echo "7 $(clamp "$TOUCH_EDGE_FILTER" 0 3 0)" > "$R$NT/touch_mode"; } 2>/dev/null || fail touch_mode
-  set_node touch $NT/palm_sensor "$(clamp "$TOUCH_PALM" 0 1 0)"
+  p=$(clamp "$TOUCH_PALM" 0 1 0)
+  if { echo "$p" > "$R$NT/palm_sensor"; } 2>/dev/null; then
+    mkdir -p "$VOL"; if [ "$p" = 1 ]; then touch "$VOL/palm_on"; else rm -f "$VOL/palm_on"; fi
+  else fail palm_sensor; fi
   if [ "$TOUCH_AUTO_GAME" != 1 ]; then
     set_node touch $NT/game_mode "$(clamp "$TOUCH_GAME_MODE" 0 1 0)"
   fi

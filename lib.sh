@@ -8,6 +8,45 @@ OK=0 SKIP=0 FAIL=0
 
 KEYS=" PROFILE MANAGE_CPU CPU_GOV ZRAM_WRITEBACK HEAP_GROWTH_LIMIT GPU_RENDERER THERMAL_MODE MANAGE_ANIM ANIM_SCALE MANAGE_DOZE DOZE_ENABLED DOZE_AGGRESSIVE ADAPTIVE_BATTERY DEBUG_PROPS_OFF USAGE_STATS MANAGE_TOUCH TOUCH_GAME_MODE TOUCH_AUTO_GAME TOUCH_SENSITIVITY TOUCH_TOLERANCE TOUCH_EDGE_FILTER TOUCH_PALM HIDE_OEM_UNLOCK AUTO_MODE PERF_LEVEL BATTERY_CAP IDLE_CAP MAX_TEMP "
 
+# Nothing Touch guard: every required node, live, plus a scan made on this kernel
+NT_DIR=$R/sys/class/ntouch/ntouch_dev
+nt_missing() {
+  m=""
+  for n in touch_mode game_mode palm_sensor; do [ -w "$NT_DIR/$n" ] || m="$m $n"; done
+  for i in 2 3 7; do grep -q "^$i " "$NT_DIR/touch_mode" 2>/dev/null || m="$m mode$i"; done
+  echo $m
+}
+nt_linked() { [ "$(cat "$MODDIR/nt_scan" 2>/dev/null)" = "$(uname -r)" ] && [ -z "$(nt_missing)" ]; }
+
+# nt_thermal: cpu_limits caps each CPU cluster, sconfig records the selected mode
+TM=${R}/sys/class/thermal/thermal_message
+CPUDIR=${R}/sys/devices/system/cpu/cpufreq
+
+# highest available frequency of policy DIR at or below PERCENT of its maximum
+pct_freq() {
+  top=$(cat "$1/cpuinfo_max_freq" 2>/dev/null) || return 1
+  best=""
+  for q in $(cat "$1/scaling_available_frequencies" 2>/dev/null); do
+    [ "$q" -le $((top / 100 * $2)) ] && [ "$q" -gt "${best:-0}" ] && best=$q
+  done
+  [ "$2" -ge 100 ] && best=$top
+  [ -n "$best" ] && echo "$best"
+}
+
+# thermal_cap PERCENT (100 releases the cap)
+thermal_cap() {
+  [ -w "$TM/cpu_limits" ] || return 1
+  [ "$1" -ge 100 ] || { mkdir -p "$VOL" && echo "$1" > "$VOL/thermal_cap"; }
+  for d in "$CPUDIR"/policy*; do
+    v=$(pct_freq "$d" "$1") || continue
+    { echo "cpu${d##*policy} $v" > "$TM/cpu_limits"; } 2>/dev/null || return 1
+    now=$(cat "$d/scaling_max_freq" 2>/dev/null)
+    [ "$1" -lt 100 ] && [ "${now:-0}" -gt "$v" ] && say "note: ${d##*/} asked for $v, kernel allows $now"
+  done
+  [ "$1" -lt 100 ] || rm -f "$VOL/thermal_cap"
+  return 0
+}
+
 # Parse KEY=VALUE without executing the file
 read_conf() {
   [ -f "$1" ] || return 0

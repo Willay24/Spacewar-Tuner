@@ -750,7 +750,6 @@ html[data-fx="lite"] .nav-item .ico::before { transition: none; }
 .sw input:checked+.track{background:var(--primary);border-color:var(--primary)}
 .sw input:checked+.track:before{transform:translateX(20px);background:var(--on-primary)}
 .sw input:focus-visible+.track{outline:2px solid var(--primary);outline-offset:2px}
-.sw-bar{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;position:sticky;bottom:0;z-index:2;padding:10px 0;background:var(--bg)}
 #log{font-size:12px;color:var(--on-surface-dim);max-height:220px;overflow:auto;padding:4px 16px;overflow-wrap:anywhere}
 #log .ok{color:var(--success)}#log .err{color:var(--error)}
 #sw-file-log{margin:0;padding:12px 16px;font-size:11px;max-height:220px;overflow:auto;white-space:pre-wrap}
@@ -906,12 +905,14 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
     <div class="row">
       <div class="row-label">
         <span data-t="thermal">Thermal Mode</span>
-        <small data-t="thermal_hint">Requires /sys/class/thermal/thermal_message/sconfig</small>
+        <small data-t="thermal_hint">Battery saver caps CPU at 70%, Cool at 85%</small>
+        <small id="thermalStatus"></small>
       </div>
       <select id="THERMAL_MODE">
         <option value="0" data-t="thermal_default">Default</option>
         <option value="1" data-t="thermal_perf">Performance</option>
         <option value="2" data-t="thermal_battery">Battery saver</option>
+        <option value="3" data-t="thermal_cool">Cool</option>
       </select>
     </div>
   </div>
@@ -922,10 +923,17 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
   <div class="surface sw-card">
     <div class="row">
       <div class="row-label">
+        <span>Nothing Touch nodes</span>
+        <small id="ntStatus">Locked. Scan to detect and link the kernel nodes</small>
+      </div>
+      <button class="action-btn" id="btnNtScan">Scan</button>
+    </div>
+    <div class="row">
+      <div class="row-label">
         <span data-t="manage_touch">Manage Touch</span>
         <small data-t="manage_touch_hint">Needs the nothing_touch kernel nodes</small>
       </div>
-      <label class="toggle"><input type="checkbox" id="MANAGE_TOUCH"><span class="track"></span></label>
+      <label class="toggle"><input type="checkbox" id="MANAGE_TOUCH" disabled><span class="track"></span></label>
     </div>
     <div class="row">
       <div class="row-label">
@@ -934,26 +942,20 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
       </div>
       <label class="toggle"><input type="checkbox" id="TOUCH_GAME_MODE"><span class="track"></span></label>
     </div>
-    <div class="row">
-      <div class="row-label" data-t="touch_sens">Sensitivity</div>
-      <select id="TOUCH_SENSITIVITY">
-        <option value="0">0</option><option value="1">1</option><option value="2">2 (default)</option>
-        <option value="3">3</option><option value="4">4</option>
-      </select>
+    <div class="setting">
+      <div class="setting-head"><span class="setting-name" data-t="touch_sens">Sensitivity</span><span class="setting-val" id="val_TOUCH_SENSITIVITY"></span></div>
+      <input type="range" id="TOUCH_SENSITIVITY" min="0" max="4" step="1" aria-label="Sensitivity">
+      <div class="setting-help">Touch sensitivity level. 2 is the default.</div>
     </div>
-    <div class="row">
-      <div class="row-label" data-t="touch_tol">Touch Tolerance</div>
-      <select id="TOUCH_TOLERANCE">
-        <option value="0">0</option><option value="1">1</option><option value="2">2 (default)</option>
-        <option value="3">3</option><option value="4">4</option>
-      </select>
+    <div class="setting">
+      <div class="setting-head"><span class="setting-name" data-t="touch_tol">Touch Tolerance</span><span class="setting-val" id="val_TOUCH_TOLERANCE"></span></div>
+      <input type="range" id="TOUCH_TOLERANCE" min="0" max="4" step="1" aria-label="Touch Tolerance">
+      <div class="setting-help">Touch tolerance level. 2 is the default.</div>
     </div>
-    <div class="row">
-      <div class="row-label" data-t="touch_edge">Edge Filter</div>
-      <select id="TOUCH_EDGE_FILTER">
-        <option value="0" data-t="anim_off">Off</option>
-        <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-      </select>
+    <div class="setting">
+      <div class="setting-head"><span class="setting-name" data-t="touch_edge">Edge Filter</span><span class="setting-val" id="val_TOUCH_EDGE_FILTER"></span></div>
+      <input type="range" id="TOUCH_EDGE_FILTER" min="0" max="3" step="1" aria-label="Edge Filter">
+      <div class="setting-help">Filtering of touches near the screen edges. Off is the default.</div>
     </div>
     <div class="row">
       <div class="row-label">
@@ -962,26 +964,6 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
       </div>
       <label class="toggle"><input type="checkbox" id="TOUCH_PALM"><span class="track"></span></label>
     </div>
-    <div class="row">
-      <div class="row-label">
-        <span data-t="touch_auto">Auto Game Mode</span>
-        <small data-t="touch_auto_hint">Turn game mode on for the apps below. Press Apply</small>
-      </div>
-      <label class="toggle"><input type="checkbox" id="TOUCH_AUTO_GAME"><span class="track"></span></label>
-    </div>
-    <div class="row">
-      <div class="row-label" data-t="game_pkg">Package name</div>
-      <input type="text" id="gamePkg" list="pkgList" placeholder="com.mobile.legends" autocapitalize="off">
-      <datalist id="pkgList"></datalist>
-    </div>
-    <div class="row"><div class="row-label" data-t="touch_sens">Sensitivity</div><select id="gameSens"><option value="-">global</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
-    <div class="row"><div class="row-label" data-t="touch_tol">Touch Tolerance</div><select id="gameTol"><option value="-">global</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
-    <div class="row"><div class="row-label" data-t="touch_edge">Edge Filter</div><select id="gameEdge"><option value="-">global</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
-    <div class="row">
-      <div class="row-label" data-t="game_add_label">Add or update app</div>
-      <button class="action-btn" id="btnAddGame" data-t-btn="add">Add</button>
-    </div>
-    <div id="gameList"></div>
     <div class="row">
       <div class="row-label" data-t="touch_status">Touch Status</div>
       <button class="action-btn" id="btnTouchInfo" data-t-btn="run">Run</button>
@@ -1032,7 +1014,7 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
   <div class="group-title">Auto modes</div>
   <div class="surface sw-card">
     <div class="row">
-      <div class="row-label">Auto mode<small>Listed apps, battery preset and screen-off switch CPU limits. Press Apply</small></div>
+      <div class="row-label">Auto mode<small>Listed apps, battery preset and screen-off switch CPU limits</small></div>
       <label class="toggle"><input type="checkbox" id="AUTO_MODE"><span class="track"></span></label>
     </div>
     <div class="row">
@@ -1044,9 +1026,29 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
       <select id="MAX_TEMP"><option>40</option><option>43</option><option>45</option></select>
     </div>
     <div class="row">
-      <div class="row-label">Mode for the next app you add</div>
+      <div class="row-label">
+        <span data-t="touch_auto">Auto Game Mode</span>
+        <small data-t="touch_auto_hint">Turns game mode on for the apps below. Needs Manage Touch</small>
+      </div>
+      <label class="toggle"><input type="checkbox" id="TOUCH_AUTO_GAME"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-label" data-t="game_pkg">Package name</div>
+      <input type="text" id="gamePkg" list="pkgList" placeholder="com.mobile.legends" autocapitalize="off">
+      <datalist id="pkgList"></datalist>
+    </div>
+    <div class="row"><div class="row-label" data-t="touch_sens">Sensitivity</div><select id="gameSens"><option value="-">global</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+    <div class="row"><div class="row-label" data-t="touch_tol">Touch Tolerance</div><select id="gameTol"><option value="-">global</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+    <div class="row"><div class="row-label" data-t="touch_edge">Edge Filter</div><select id="gameEdge"><option value="-">global</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+    <div class="row">
+      <div class="row-label">Mode for this app</div>
       <select id="gameMode"><option>performance</option><option>balanced</option><option>battery</option></select>
     </div>
+    <div class="row">
+      <div class="row-label" data-t="game_add_label">Add or update app</div>
+      <button class="action-btn" id="btnAddGame" data-t-btn="add">Add</button>
+    </div>
+    <div id="gameList"></div>
   </div>
 </div>
 
@@ -1088,7 +1090,11 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
   </div>
 </div>
 
-<div class="sw-bar"><button class="btn" id="btnReload" data-t-btn="reload">Reload</button><button class="btn" id="btnReset" data-t-btn="reset">Reset</button><button class="btn primary" id="btnApply" data-t-btn="apply">Apply</button></div></div></section>
+<div class="actions">
+  <button class="btn" id="btnReset"><span class="lbl">Reset to defaults</span></button>
+  <button class="btn primary" id="btnReboot"><span class="lbl">Save and restart phone</span></button>
+</div>
+<p class="caption">Changes apply as you make them. Restart for the ones that need a reboot, such as turning off Hide OEM Unlock.</p></div></section>
 
     <!-- ================= LOGS ================= -->
     <section class="page" id="page-logs" data-page="logs" hidden>
@@ -1193,6 +1199,11 @@ html[data-theme="expressive"], html[data-theme="expressive"] body { background: 
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6" opacity="0.7"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8"/></svg>
               Ghost touch, dropped before apps see it
             </span>
+          </div>
+          <div style="margin-top:12px">
+            <button class="link-btn" id="btnPalm">Start palm sensor test</button>
+            <p class="caption" id="palmStats">Needs a successful Scan on the Tune tab. Rest your palm on the screen while testing.</p>
+            <pre class="caption" id="palmLog" style="white-space:pre-wrap;margin:0"></pre>
           </div>
         </div>
 
@@ -1408,6 +1419,7 @@ async function copyText(text) {
 }
 
 // Two-tap confirmation for actions with a cost: first tap arms the button, second runs it.
+window.swConfirmTap = confirmTap;
 function confirmTap(btn, armedLabel, action) {
   const lbl = btn.querySelector('.lbl');
   const orig = lbl.textContent;
@@ -2506,12 +2518,12 @@ const STRINGS = {
     cpu_gov:"CPU Governor", cpu_gov_hint:"Managed by another module if unchecked",
     governor:"Governor", zram_wb:"ZRAM Writeback", zram_wb_hint:"Offload idle ZRAM pages to flash (kernel support required)",
     heap:"Heap Growth Limit", heap_hint:"Raise dalvik heap limit to 256MB",
-    gpu_renderer:"GPU Renderer", thermal:"Thermal Mode", thermal_hint:"Requires /sys/class/thermal/thermal_message/sconfig",
-    touch_section:"Touch", touch_auto:"Auto Game Mode", touch_auto_hint:"Turn game mode on for the apps below. Press Apply", game_pkg:"Package name", game_add_label:"Add or update app", add:"Add", manage_touch:"Manage Touch", manage_touch_hint:"Needs the nothing_touch kernel nodes",
+    gpu_renderer:"GPU Renderer", thermal:"Thermal Mode", thermal_hint:"Battery saver caps CPU at 70%, Cool at 85%",
+    touch_section:"Touch", touch_auto:"Auto Game Mode", touch_auto_hint:"Turns game mode on for the apps below. Needs Manage Touch", game_pkg:"Package name", game_add_label:"Add or update app", add:"Add", manage_touch:"Manage Touch", manage_touch_hint:"Needs the nothing_touch kernel nodes",
     touch_game:"Game Mode", touch_game_hint:"The tuning below is applied while game mode is on",
     touch_sens:"Sensitivity", touch_tol:"Touch Tolerance", touch_edge:"Edge Filter",
     touch_palm:"Palm Sensor", touch_palm_hint:"Reports palm state to userspace", touch_status:"Touch Status", log_touch:"reading touch status...",
-    thermal_default:"Default", thermal_perf:"Performance", thermal_battery:"Battery saver",
+    thermal_default:"Default", thermal_perf:"Performance", thermal_battery:"Battery saver", thermal_cool:"Cool",
     anim_section:"Animations / Doze", manage_anim:"Manage Animations",
     anim_scale:"Animation Scale", anim_off:"Off",
     manage_doze:"Manage Doze", app_standby:"App Standby",
@@ -2522,9 +2534,10 @@ const STRINGS = {
     debug_props_hint:"ro.debuggable=0 — may cause bootloop on some ROMs",
     usage_stats:"Usage Stats",
     actions_section:"Actions", kill_ms:"Kill Mediaserver", clear_ram:"Clear RAM",
-    run:"Run", reload:"Reload", reset:"Reset", apply:"Apply",
+    run:"Run",
     log_reading:"reading config...", log_loaded:"loaded",
     log_saving:"saving...", log_applying:"applying...", log_applied:"applied",
+    log_not_loaded:"config not loaded, nothing saved",
     log_reset:"reset to defaults", log_killing:"killing mediaserver...",
     log_clearing:"clearing ram...", log_err:"error"
   }
@@ -2635,14 +2648,24 @@ function fill(cfg) {
   syncRows();
 }
 
+const SLIDERS = { TOUCH_SENSITIVITY: "2", TOUCH_TOLERANCE: "2", TOUCH_EDGE_FILTER: "0" };
+
+function paintSlider(id) {
+  const el = g(id), val = el.value;
+  el.style.setProperty("--pct", (val / el.max) * 100 + "%");
+  let text = id === "TOUCH_EDGE_FILTER" && val === "0" ? t("anim_off") : val;
+  if (val === SLIDERS[id] && val !== "0") text += " (default)";
+  g("val_" + id).textContent = text;
+}
+Object.keys(SLIDERS).forEach(id => g(id).oninput = () => paintSlider(id));
+
 function syncRows() {
+  Object.keys(SLIDERS).forEach(paintSlider);
   g("ANIM_SCALE").disabled = !g("MANAGE_ANIM").checked;
   ["TOUCH_AUTO_GAME","TOUCH_GAME_MODE","TOUCH_SENSITIVITY","TOUCH_TOLERANCE","TOUCH_EDGE_FILTER","TOUCH_PALM"]
-    .forEach(id => g(id).disabled = !g("MANAGE_TOUCH").checked);
+    .forEach(id => g(id).disabled = !ntOk || !g("MANAGE_TOUCH").checked);
+  g("MANAGE_TOUCH").disabled = !ntOk;
 }
-g("MANAGE_TOUCH").onchange = syncRows;
-g("MANAGE_ANIM").onchange = syncRows;
-
 function buildConfig() {
   return [
     "PROFILE="           + v("PROFILE"),
@@ -2685,42 +2708,125 @@ function loadConfig() {
       let preset = {};
       if (cfg.PROFILE && cfg.PROFILE !== "custom")
         preset = parse(await runShell("cat " + MODDIR + "/profiles/" + cfg.PROFILE + ".sh"));
-      fill({ ...cfg, ...preset }); log(t("log_loaded"), "ok");
+      fill({ ...cfg, ...preset }); loaded = true; log(t("log_loaded"), "ok");
     })
     .catch(e => log(t("log_err") + ": " + e, "err"));
 }
 
-function writeAndApply() {
+let loaded = false, queued = false, chain = Promise.resolve(true);
+
+function loadThermal() {
+  runShell("sh " + MODDIR + "/actions.sh thermalstate")
+    .then(o => g("thermalStatus").textContent = o.trim()).catch(() => {});
+}
+
+async function writeAndApply() {
+  queued = false;
   const escaped = buildConfig().replace(/'/g, "'\\''");
-  log(t("log_saving"));
-  runShell("printf '%s' '" + escaped + "' > " + MODDIR + "/config.sh")
-    .then(() => { log(t("log_applying")); return runShell("sh " + MODDIR + "/apply.sh"); })
-    .then(o => log(t("log_applied") + ": " + o.trim(), "ok"))
-    .catch(e => log(t("log_err") + ": " + e, "err"));
+  try {
+    log(t("log_saving"));
+    await runShell("printf '%s' '" + escaped + "' > " + MODDIR + "/config.sh");
+    log(t("log_applying"));
+    const out = (await runShell("sh " + MODDIR + "/apply.sh")).trim();
+    const failed = out.split("\n").filter(l => l.startsWith("FAIL:"));
+    if (failed.length) log(failed.join("; "), "err");
+    else log(t("log_applied"), "ok");
+    loadThermal();
+    return true;
+  } catch (e) {
+    log(t("log_err") + ": " + e, "err");
+    return false;
+  }
+}
+
+// one apply at a time; quick changes made meanwhile are merged into the next run
+function save() {
+  if (!loaded) { log(t("log_err") + ": " + t("log_not_loaded"), "err"); return Promise.resolve(false); }
+  if (!queued) { queued = true; chain = chain.then(writeAndApply); }
+  return chain;
 }
 
 function resetDefaults() {
   runShell("cat " + MODDIR + "/config.sh.default")
-    .then(text => { fill(parse(text)); log(t("log_reset"), "ok"); })
+    .then(text => { fill(parse(text)); log(t("log_reset")); return save(); })
     .catch(e => log(t("log_err") + ": " + e, "err"));
 }
 
 // a preset fills the form, so what you see is what gets applied
 g("PROFILE").onchange = () => {
   const p = v("PROFILE");
-  if (p === "custom") return;
+  if (p === "custom") return save();
   runShell("cat " + MODDIR + "/profiles/" + p + ".sh")
-    .then(text => fill({ ...parse(buildConfig()), ...parse(text), PROFILE: p }))
+    .then(text => { fill({ ...parse(buildConfig()), ...parse(text), PROFILE: p }); return save(); })
     .catch(e => log(t("log_err") + ": " + e, "err"));
 };
+// every other setting applies as soon as it changes
 document.addEventListener("change", e => {
   const id = e.target.id || "";
-  if (!["PROFILE","AUTO_MODE","PERF_LEVEL","MAX_TEMP"].includes(id) && buildConfig().includes("\n" + id + "=")) g("PROFILE").value = "custom";
+  if (id === "PROFILE" || !("\n" + buildConfig()).includes("\n" + id + "=")) return;
+  if (!["AUTO_MODE","PERF_LEVEL","MAX_TEMP"].includes(id)) g("PROFILE").value = "custom";
+  syncRows();
+  save();
 });
 
-g("btnReload").onclick  = loadConfig;
-g("btnApply").onclick   = writeAndApply;
-g("btnReset").onclick   = resetDefaults;
+window.swConfirmTap(g("btnReset"), "Tap again to reset", resetDefaults);
+window.swConfirmTap(g("btnReboot"), "Tap again to restart", async () => {
+  if (await save()) runShell("sync; svc power reboot || reboot").catch(e => log(t("log_err") + ": " + e, "err"));
+});
+const NT_ACT = "sh /data/adb/modules/Spacewar-Tuner/actions.sh ";
+let ntOk = false, palm = null;
+function setNt(ok, msg) {
+  ntOk = ok; g("ntStatus").textContent = msg; syncRows();
+}
+runShell(NT_ACT + "ntstate")
+  .then(o => { if (o.trim() === "LINKED") setNt(true, "Linked"); })
+  .catch(() => {});
+g("btnNtScan").onclick = () => {
+  g("ntStatus").textContent = "Scanning\u2026";
+  runShell(NT_ACT + "ntscan").then(o => {
+    const ok = /^LINKED$/m.test(o);
+    setNt(ok, ok ? "Linked: touch_mode, game_mode, palm_sensor" : "Not supported by this kernel");
+    log(o.trim(), ok ? "ok" : "err");
+    if (ok && g("MANAGE_TOUCH").checked) save();
+  }).catch(e => setNt(false, "Scan failed: " + e));
+};
+
+// palm test: poll the node while the Home tab is visible
+function palmStop() {
+  if (!palm) return;
+  clearTimeout(palm.timer); palm = null;
+  g("btnPalm").textContent = "Start palm sensor test";
+  runShell(NT_ACT + "palmstop").catch(() => {});
+}
+async function palmPoll(s) {
+  if (palm !== s) return;
+  if (document.hidden || !g("field").offsetParent) return palmStop();
+  let val;
+  try { val = (await runShell("cat /sys/class/ntouch/ntouch_dev/palm_sensor")).trim(); }
+  catch (e) { return palmStop(); }
+  if (palm !== s) return;
+  if (val !== s.last) {
+    if (val === "1") s.count++;
+    s.lines = [new Date().toLocaleTimeString() + "  " + (val === "1" ? "palm detected" : "clear")].concat(s.lines).slice(0, 8);
+    s.last = val;
+    g("palmLog").textContent = s.lines.join("\n");
+  }
+  g("palmStats").textContent = "State: " + (val === "1" ? "PALM" : "clear") + " (raw " + val + ") \u00b7 detections: " + s.count;
+  s.timer = setTimeout(() => palmPoll(s), 300);
+}
+g("btnPalm").onclick = async () => {
+  if (palm) return palmStop();
+  const s = palm = { count: 0, lines: [], last: "0" };
+  g("palmLog").textContent = "";
+  g("btnPalm").textContent = "Stop palm sensor test";
+  let ok = "";
+  try { ok = (await runShell(NT_ACT + "palmstart")).trim(); } catch (e) {}
+  if (palm !== s) return;
+  if (ok !== "OK") { palmStop(); g("palmStats").textContent = "Locked. Run Scan on the Tune tab first."; return; }
+  palmPoll(s);
+};
+document.addEventListener("visibilitychange", () => { if (document.hidden) palmStop(); });
+
 g("btnTouchInfo").onclick = () => {
   log(t("log_touch"));
   runShell("sh " + MODDIR + "/actions.sh touchinfo")
@@ -2790,10 +2896,10 @@ function loadPackages() {
 }
 
 syncRows();
-detectModdir().then(d => { MODDIR = d; applyLang(); loadConfig(); loadGames(); loadPackages(); });
+detectModdir().then(d => { MODDIR = d; applyLang(); loadConfig(); loadGames(); loadPackages(); loadThermal(); });
 
 const loadFileLogs = () => runShell("tail -n 80 /data/local/tmp/h1nchek.log /data/local/tmp/h1nchekd.log 2>/dev/null; true")
-  .then(o => g("sw-file-log").textContent = o.trim() || "Nothing logged yet. Press Apply on Home.")
+  .then(o => g("sw-file-log").textContent = o.trim() || "Nothing logged yet. Change a setting on Home.")
   .catch(e => g("sw-file-log").textContent = "Log unavailable: " + e);
 document.addEventListener("sw-logs", loadFileLogs);
 })();
