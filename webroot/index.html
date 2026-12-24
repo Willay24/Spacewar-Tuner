@@ -378,6 +378,28 @@
 </div>
 
 <div class="section">
+  <div class="section-title">Auto modes</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">Auto mode<small>Listed apps, battery preset and screen-off switch CPU limits. Press Apply</small></div>
+      <label class="toggle"><input type="checkbox" id="AUTO_MODE"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-label">Performance floor %</div>
+      <select id="PERF_LEVEL"><option>40</option><option>50</option><option>60</option><option>70</option></select>
+    </div>
+    <div class="row">
+      <div class="row-label">Heat limit °C</div>
+      <select id="MAX_TEMP"><option>40</option><option>43</option><option>45</option></select>
+    </div>
+    <div class="row">
+      <div class="row-label">Mode for the next app you add</div>
+      <select id="gameMode"><option>performance</option><option>balanced</option><option>battery</option></select>
+    </div>
+  </div>
+</div>
+
+<div class="section">
   <div class="section-title" data-t="privacy_section">Privacy</div>
   <div class="card">
     <div class="row">
@@ -508,12 +530,12 @@ document.getElementById("btnLang").onclick = () => {
 function detectModdir() {
   return runShell(
     'for d in /data/adb/modules /data/adb/ap/modules /data/adb/ksu/modules; do' +
-    ' [ -d "$d/h1nchek_tweaks" ] && echo "$d/h1nchek_tweaks" && break; done'
-  ).then(o => o.trim() || "/data/adb/modules/h1nchek_tweaks")
-   .catch(() => "/data/adb/modules/h1nchek_tweaks");
+    ' [ -d "$d/Spacewar-Tuner" ] && echo "$d/Spacewar-Tuner" && break; done'
+  ).then(o => o.trim() || "/data/adb/modules/Spacewar-Tuner")
+   .catch(() => "/data/adb/modules/Spacewar-Tuner");
 }
 
-let MODDIR = "/data/adb/modules/h1nchek_tweaks";
+let MODDIR = "/data/adb/modules/Spacewar-Tuner";
 
 function runShell(cmd) {
   return new Promise((res, rej) => {
@@ -559,6 +581,8 @@ function g(id) { return document.getElementById(id); }
 function v(id) { return g(id).value; }
 function b(id) { return g(id).checked ? "1" : "0"; }
 
+let extra = { BATTERY_CAP: "70", IDLE_CAP: "60" };
+
 function fill(cfg) {
   g("PROFILE").value          = cfg.PROFILE           ?? "custom";
   g("MANAGE_CPU").checked     = cfg.MANAGE_CPU         !== "0";
@@ -583,6 +607,10 @@ function fill(cfg) {
   g("TOUCH_PALM").checked      = cfg.TOUCH_PALM          === "1";
   g("TOUCH_AUTO_GAME").checked = cfg.TOUCH_AUTO_GAME     === "1";
   g("HIDE_OEM_UNLOCK").checked = cfg.HIDE_OEM_UNLOCK     !== "0";
+  g("AUTO_MODE").checked       = cfg.AUTO_MODE           === "1";
+  g("PERF_LEVEL").value        = cfg.PERF_LEVEL          ?? "50";
+  g("MAX_TEMP").value          = cfg.MAX_TEMP            ?? "43";
+  extra = { BATTERY_CAP: cfg.BATTERY_CAP ?? "70", IDLE_CAP: cfg.IDLE_CAP ?? "60" };
   syncRows();
 }
 
@@ -619,6 +647,11 @@ function buildConfig() {
     "TOUCH_PALM="        + b("TOUCH_PALM"),
     "TOUCH_AUTO_GAME="   + b("TOUCH_AUTO_GAME"),
     "HIDE_OEM_UNLOCK="   + b("HIDE_OEM_UNLOCK"),
+    "AUTO_MODE="         + b("AUTO_MODE"),
+    "PERF_LEVEL="        + v("PERF_LEVEL"),
+    "MAX_TEMP="          + v("MAX_TEMP"),
+    "BATTERY_CAP="       + extra.BATTERY_CAP,
+    "IDLE_CAP="          + extra.IDLE_CAP,
     ""
   ].join("\n");
 }
@@ -661,7 +694,7 @@ g("PROFILE").onchange = () => {
 };
 document.addEventListener("change", e => {
   const id = e.target.id || "";
-  if (id !== "PROFILE" && buildConfig().includes("\n" + id + "=")) g("PROFILE").value = "custom";
+  if (!["PROFILE","AUTO_MODE","PERF_LEVEL","MAX_TEMP"].includes(id) && buildConfig().includes("\n" + id + "=")) g("PROFILE").value = "custom";
 });
 
 g("btnReload").onclick  = loadConfig;
@@ -694,7 +727,7 @@ function renderGames() {
     const label = document.createElement("div"); label.className = "row-label";
     label.textContent = x[0];
     const small = document.createElement("small");
-    small.textContent = "sens " + x[1] + " / tol " + x[2] + " / edge " + x[3];
+    small.textContent = "sens " + x[1] + " / tol " + x[2] + " / edge " + x[3] + " / " + x[4];
     label.appendChild(small);
     const del = document.createElement("button"); del.className = "action-btn"; del.textContent = "✕";
     del.onclick = () => { games.splice(i, 1); saveGames(); };
@@ -705,7 +738,7 @@ function renderGames() {
 function loadGames() {
   runShell("cat " + MODDIR + "/games.txt 2>/dev/null; true").then(text => {
     games = text.split("\n").map(l => l.trim().split(/\s+/)).filter(x => x[0])
-      .map(x => [x[0], x[1] || "-", x[2] || "-", x[3] || "-"]);
+      .map(x => [x[0], x[1] || "-", x[2] || "-", x[3] || "-", x[4] || "performance"]);
     renderGames();
   }).catch(e => log(t("log_err") + ": " + e, "err"));
 }
@@ -723,7 +756,7 @@ g("btnAddGame").onclick = () => {
   const pkg = v("gamePkg").trim();
   if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(pkg)) { log(t("log_err") + ": " + pkg, "err"); return; }
   games = games.filter(x => x[0] !== pkg);
-  games.push([pkg, v("gameSens"), v("gameTol"), v("gameEdge")]);
+  games.push([pkg, v("gameSens"), v("gameTol"), v("gameEdge"), v("gameMode")]);
   g("gamePkg").value = "";
   saveGames();
 };

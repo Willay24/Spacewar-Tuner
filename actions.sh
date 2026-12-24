@@ -30,6 +30,9 @@ case "$1" in
       echo "nothing_touch nodes not found"
     fi
     ;;
+  modeinfo)
+    echo "mode=$(cat /dev/h1nchek_state/mode_now 2>/dev/null || echo 'watcher off')"
+    ;;
   cpuinfo)
     sh "$MODDIR/cpu_detect.sh"
     ;;

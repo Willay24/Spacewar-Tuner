@@ -1,4 +1,4 @@
-# h1nchek_tweaks
+# Spacewar-Tuner
 
 A Magisk module with performance and privacy tweaks.
 

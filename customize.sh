@@ -1,5 +1,5 @@
 SKIPUNZIP=0
-ui_print "- h1nchek_tweaks v7.0"
+ui_print "- Spacewar-Tuner v7.0"
 ui_print "- Device: $(getprop ro.product.model)"
 ui_print "- Android: $(getprop ro.build.version.release) (SDK $(getprop ro.build.version.sdk))"
 ui_print "- ABI: $ARCH"
@@ -13,7 +13,7 @@ set_perm $MODPATH/post-fs-data.sh  0 0 0755
 set_perm $MODPATH/apply.sh         0 0 0755
 set_perm $MODPATH/actions.sh       0 0 0755
 set_perm $MODPATH/cpu_detect.sh    0 0 0755
-set_perm $MODPATH/touchd.sh        0 0 0755
+set_perm $MODPATH/h1nchekd.sh        0 0 0755
 set_perm $MODPATH/hide_oem.sh      0 0 0755
 set_perm $MODPATH/action.sh        0 0 0755
 set_perm $MODPATH/uninstall.sh     0 0 0755
@@ -29,12 +29,22 @@ else
 fi
 
 for d in /data/adb/modules /data/adb/ap/modules /data/adb/ksu/modules; do
-  if [ -f "$d/h1nchek_tweaks/config.sh" ]; then
-    cp -f "$d/h1nchek_tweaks/config.sh" "$MODPATH/config.sh" 2>/dev/null
-    [ -f "$d/h1nchek_tweaks/games.txt" ] && cp -f "$d/h1nchek_tweaks/games.txt" "$MODPATH/games.txt"
+  for id in Spacewar-Tuner h1nchek_tweaks; do
+    [ -f "$d/$id/config.sh" ] || continue
+    cp -f "$d/$id/config.sh" "$MODPATH/config.sh" 2>/dev/null
+    [ -f "$d/$id/games.txt" ] && cp -f "$d/$id/games.txt" "$MODPATH/games.txt"
     ui_print "- config.sh preserved from previous version"
-    break
-  fi
+    break 2
+  done
+done
+
+# Remove the module installed under the old ID. Its uninstall.sh is deleted
+# first, because it would wipe the saved state that this module still uses.
+for d in /data/adb/modules /data/adb/ap/modules /data/adb/ksu/modules; do
+  [ -d "$d/h1nchek_tweaks" ] || continue
+  rm -f "$d/h1nchek_tweaks/uninstall.sh"
+  touch "$d/h1nchek_tweaks/remove"
+  ui_print "- Old h1nchek_tweaks module will be removed on reboot"
 done
 
 ui_print "- Bootloop protection: module auto-disables if boot fails"

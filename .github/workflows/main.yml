@@ -25,7 +25,7 @@ jobs:
         id: stage
         run: |
           version=$(sed -n 's/^version=//p' module.prop | tr -d '\r')
-          echo "name=Spacewar-tweaks-${version}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "name=Spacewar-Tuner-${version}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           rsync -a --exclude='.git*' --exclude='build_v1' --exclude='out' ./ out/
 
       # GitHub zips the folder itself, so the download is flashable as-is
@@ -48,5 +48,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          zip -r9 "Spacewar-tweaks-${GITHUB_REF_NAME}.zip" . -x '.git*' 'build_v1/*'
-          gh release create "$GITHUB_REF_NAME" "Spacewar-tweaks-${GITHUB_REF_NAME}.zip" --generate-notes
+          zip -r9 "Spacewar-Tuner-${GITHUB_REF_NAME}.zip" . -x '.git*' 'build_v1/*'
+          gh release create "$GITHUB_REF_NAME" "Spacewar-Tuner-${GITHUB_REF_NAME}.zip" --generate-notes

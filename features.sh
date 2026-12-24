@@ -71,9 +71,7 @@ f_touch() {
     echo "3 $(clamp "$TOUCH_TOLERANCE" 0 4 2)" > "$R$NT/touch_mode"
     echo "7 $(clamp "$TOUCH_EDGE_FILTER" 0 3 0)" > "$R$NT/touch_mode"; } 2>/dev/null || fail touch_mode
   set_node touch $NT/palm_sensor "$(clamp "$TOUCH_PALM" 0 1 0)"
-  if [ "$TOUCH_AUTO_GAME" = 1 ]; then
-    nohup sh "$MODDIR/touchd.sh" >/dev/null 2>&1 &
-  else
+  if [ "$TOUCH_AUTO_GAME" != 1 ]; then
     set_node touch $NT/game_mode "$(clamp "$TOUCH_GAME_MODE" 0 1 0)"
   fi
 }
